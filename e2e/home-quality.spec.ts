@@ -1,13 +1,11 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { revealHomeSections } from './support/home-page';
 
 test('home defers every non-critical image', async ({ page }) => {
   await page.setViewportSize({ width: 412, height: 915 });
   await page.goto('/', { waitUntil: 'load' });
-  if (await page.locator('[data-home-deferred-placeholder]').count()) {
-    await page.locator('[data-home-deferred-placeholder]').scrollIntoViewIfNeeded();
-  }
-  await expect(page.locator('app-products-slider')).toBeVisible();
+  await revealHomeSections(page);
 
   const images = page.locator(
     'app-home img:not([src*="leon-"]):not([src$="/leon.png"]):not([src$="assets/img/leon.png"])'
@@ -62,10 +60,7 @@ test('home loads the Orbitron display font from a local WOFF2 asset', async ({ p
 test('keyboard arrows control only the focused carousel', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/', { waitUntil: 'load' });
-  if (await page.locator('[data-home-deferred-placeholder]').count()) {
-    await page.locator('[data-home-deferred-placeholder]').scrollIntoViewIfNeeded();
-  }
-  await expect(page.locator('app-products-slider')).toBeVisible();
+  await revealHomeSections(page);
 
   const hero = page.getByRole('region', { name: 'Promociones destacadas' });
   const banners = page.getByRole('region', { name: 'Banners promocionales' });
@@ -90,10 +85,7 @@ test('keyboard arrows control only the focused carousel', async ({ page }) => {
 
 test('home has no automatically detectable accessibility violations', async ({ page }) => {
   await page.goto('/', { waitUntil: 'load' });
-  if (await page.locator('[data-home-deferred-placeholder]').count()) {
-    await page.locator('[data-home-deferred-placeholder]').scrollIntoViewIfNeeded();
-  }
-  await expect(page.locator('app-products-slider')).toBeVisible();
+  await revealHomeSections(page);
   const results = await new AxeBuilder({ page }).analyze();
 
   expect(results.violations).toEqual([]);
