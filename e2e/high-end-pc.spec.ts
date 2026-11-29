@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { revealHomeSections } from './support/home-page';
 import { setupAssemblyCatalog } from './support/assembly-catalog-fixtures';
 
 test.beforeEach(async ({ page }) => setupAssemblyCatalog(page));
@@ -52,7 +53,8 @@ test('high-end structured products never invent Hyperion or Workstation catalog 
 });
 
 test('SPA navigation keeps landing schemas and clears them when leaving', async ({ page }) => {
-  await page.goto('/', { waitUntil: 'networkidle' });
+  await page.goto('/', { waitUntil: 'load' });
+  await revealHomeSections(page);
   await page.getByRole('link', { name: 'Explorar PC Gamer gama alta' }).click();
   await expect(page).toHaveURL(/\/pc-gamer-gama-alta$/);
   await expect(page.locator('script[data-seo-schema="page"]')).toHaveCount(3);
