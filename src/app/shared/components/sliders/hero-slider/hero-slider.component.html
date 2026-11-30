@@ -14,37 +14,40 @@
            [href]="itemData.item.link" 
            target="_blank"
            class="slide-item">
-          <img [src]="optimizeImage(itemData.item.src || itemData.item.image || itemData.item.imageUrl || '', 1200)"
-               loading="lazy"
-               decoding="async"
-               [alt]="itemData.item.alt || 'Slider image'" 
-               class="hero-slider-image rounded-lg border border-white shadow-neon object-cover bg-[#222] transition hover:scale-105" />
+          <ng-container *ngTemplateOutlet="heroMedia; context: { $implicit: itemData.item }"></ng-container>
         </a>
         
         <!-- Si es un enlace interno usamos routerLink -->
         <a *ngIf="itemData.item.link && !itemData.isExternal" 
            [routerLink]="itemData.item.link"
            class="slide-item">
-          <img [src]="optimizeImage(itemData.item.src || itemData.item.image || itemData.item.imageUrl || '', 1200)"
-               loading="lazy"
-               decoding="async"
-               [alt]="itemData.item.alt || 'Slider image'"
-               class="hero-slider-image rounded-lg border border-white shadow-neon object-cover bg-[#222] transition hover:scale-105" />
+          <ng-container *ngTemplateOutlet="heroMedia; context: { $implicit: itemData.item }"></ng-container>
         </a>
         
         <!-- Si no hay enlace, solo muestra la imagen -->
         <div *ngIf="!itemData.item.link" class="slide-item">
-          <img [src]="optimizeImage(itemData.item.src || itemData.item.image || itemData.item.imageUrl || '', 1200)"
-               loading="lazy"
-               decoding="async"
-               [alt]="itemData.item.alt || 'Slider image'"
-               class="hero-slider-image rounded-lg border border-white shadow-neon object-cover bg-[#222]" />
+          <ng-container *ngTemplateOutlet="heroMedia; context: { $implicit: itemData.item }"></ng-container>
         </div>
       </ng-container>
     </ng-container>
   </div>
   
   <!-- Controles de navegación -->
+  <ng-template #heroMedia let-item>
+    <video *ngIf="item.mediaType?.startsWith('video/'); else heroImage"
+           [src]="item.src || item.image || item.imageUrl || ''"
+           autoplay [muted]="true" loop playsinline
+           [attr.aria-label]="item.alt || 'Video promocional'"
+           class="hero-slider-image rounded-lg border border-white shadow-neon object-cover bg-[#222]"></video>
+    <ng-template #heroImage>
+      <img [src]="item.mediaType === 'image/gif' ? (item.src || item.image || item.imageUrl || '') : optimizeImage(item.src || item.image || item.imageUrl || '', 1200)"
+           loading="lazy" decoding="async"
+           [alt]="item.alt || 'Slider image'"
+           [ngClass]="item.link ? 'transition hover:scale-105' : ''"
+           class="hero-slider-image rounded-lg border border-white shadow-neon object-cover bg-[#222]" />
+    </ng-template>
+  </ng-template>
+
   <div *ngIf="options.showArrows" class="slider-controls">
     <button type="button" (click)="prev()"
             aria-label="Promoción anterior"

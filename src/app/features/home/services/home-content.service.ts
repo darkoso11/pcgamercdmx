@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable, map, of } from 'rxjs';
 
 export interface HomeBanner {
+  mediaType?: string;
   id: string;
   title: string;
   description: string;
@@ -14,6 +15,7 @@ export interface HomeBanner {
 }
 
 export interface HomeHeroBanner {
+  mediaType?: string;
   id: string;
   src: string;
   link: string;
