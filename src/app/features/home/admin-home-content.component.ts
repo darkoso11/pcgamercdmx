@@ -1,5 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, OnDestroy } from '@angular/core';
+import { firstValueFrom, Subscription } from 'rxjs';
+import { DirectusApiService } from '../../core/services/directus-api.service';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { AdminHeaderComponent } from '../admin/admin-header.component';
@@ -52,7 +54,9 @@ const emptyEvent: HomeEvent = {
     <app-admin-header></app-admin-header>
 
     <main class="min-h-screen bg-[#071029] px-6 py-8 text-white">
-      <div class="mx-auto max-w-7xl">
+      <fieldset [disabled]="uploading" class="mx-auto max-w-7xl min-w-0">
+        <p *ngIf="uploading" role="status" class="mb-4 text-cyan-200">Subiendo archivo…</p>
+        <p *ngIf="mediaError" role="alert" class="mb-4 text-red-300">{{ mediaError }}</p>
         <div class="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
             <h1 class="text-3xl font-black text-cyan-300">ADMIN - Home</h1>
@@ -84,12 +88,14 @@ const emptyEvent: HomeEvent = {
 
             <div class="grid gap-4">
               <label class="space-y-2">
-                <span class="text-xs uppercase tracking-[0.18em] text-slate-400">Imagen URL o asset</span>
-                <input [(ngModel)]="heroBannerEditor.src" name="heroBannerSrc" required placeholder="assets/img/gabinetes/archivo.png" class="w-full rounded-lg border border-white/10 bg-[#071029] px-4 py-3 outline-none focus:border-sky-300" />
+                <span class="text-xs uppercase tracking-[0.18em] text-slate-400">Imagen, GIF o video</span>
+                <input type="file" name="heroBannerSrc" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" (change)="selectMedia($event, 'hero')" class="w-full rounded-lg border border-white/10 bg-[#071029] p-3 file:mr-3 file:rounded file:border-0 file:bg-cyan-300 file:px-3 file:py-2 file:font-bold file:text-slate-950" />
+                <span class="block text-xs text-slate-400">Seleccionar archivo: JPG, PNG, WebP o GIF (hasta 20 MB); MP4 o WebM (hasta 100 MB).</span>
               </label>
 
-              <div *ngIf="heroBannerEditor.src" class="overflow-hidden rounded-lg border border-white/10 bg-[#071029] p-3">
-                <img [src]="heroBannerEditor.src" [alt]="heroBannerEditor.alt || 'Preview banner superior'" class="mx-auto h-44 w-full max-w-md rounded-lg object-contain" />
+              <div *ngIf="pendingMedia.hero || heroBannerEditor.src" class="overflow-hidden rounded-lg border border-white/10 bg-[#071029] p-3">
+                <video *ngIf="(pendingMedia.hero?.file?.type || heroBannerEditor.mediaType)?.startsWith('video/'); else heroBannerEditorsrcImage" [src]="pendingMedia.hero?.url || heroBannerEditor.src" controls [muted]="true" playsinline preload="metadata" class="mx-auto h-44 w-full max-w-md rounded-lg object-contain"></video>
+                <ng-template #heroBannerEditorsrcImage><img [src]="pendingMedia.hero?.url || heroBannerEditor.src" [alt]="heroBannerEditor.alt || 'Preview banner superior'" class="mx-auto h-44 w-full max-w-md rounded-lg object-contain" /></ng-template>
               </div>
 
               <label class="space-y-2">
@@ -127,7 +133,8 @@ const emptyEvent: HomeEvent = {
 
             <div class="grid gap-4">
               <article *ngFor="let banner of settings.heroBanners" class="grid gap-4 rounded-lg border border-white/10 bg-[#071029] p-3 md:grid-cols-[180px_1fr]">
-                <img [src]="banner.src" [alt]="banner.alt" class="h-28 w-full rounded-lg object-contain" />
+                <video *ngIf="banner.mediaType?.startsWith('video/'); else bannersrcImage" [src]="banner.src" controls [muted]="true" playsinline preload="metadata" class="h-28 w-full rounded-lg object-contain"></video>
+                <ng-template #bannersrcImage><img [src]="banner.src" [alt]="banner.alt" class="h-28 w-full rounded-lg object-contain" /></ng-template>
                 <div class="min-w-0">
                   <div class="flex flex-wrap items-start justify-between gap-2">
                     <div>
@@ -167,12 +174,14 @@ const emptyEvent: HomeEvent = {
               </label>
 
               <label class="space-y-2">
-                <span class="text-xs uppercase tracking-[0.18em] text-slate-400">Imagen URL o asset</span>
-                <input [(ngModel)]="bannerEditor.imageUrl" name="bannerImage" required placeholder="assets/img/gabinetes/archivo.png" class="w-full rounded-lg border border-white/10 bg-[#071029] px-4 py-3 outline-none focus:border-cyan-300" />
+                <span class="text-xs uppercase tracking-[0.18em] text-slate-400">Imagen, GIF o video</span>
+                <input type="file" name="bannerImage" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" (change)="selectMedia($event, 'banners')" class="w-full rounded-lg border border-white/10 bg-[#071029] p-3 file:mr-3 file:rounded file:border-0 file:bg-cyan-300 file:px-3 file:py-2 file:font-bold file:text-slate-950" />
+                <span class="block text-xs text-slate-400">Seleccionar archivo: JPG, PNG, WebP o GIF (hasta 20 MB); MP4 o WebM (hasta 100 MB).</span>
               </label>
 
-              <div *ngIf="bannerEditor.imageUrl" class="overflow-hidden rounded-lg border border-white/10 bg-[#071029]">
-                <img [src]="bannerEditor.imageUrl" [alt]="bannerEditor.title || 'Preview banner'" class="h-56 w-full object-cover" />
+              <div *ngIf="pendingMedia.banners || bannerEditor.imageUrl" class="overflow-hidden rounded-lg border border-white/10 bg-[#071029]">
+                <video *ngIf="(pendingMedia.banners?.file?.type || bannerEditor.mediaType)?.startsWith('video/'); else bannerEditorimageUrlImage" [src]="pendingMedia.banners?.url || bannerEditor.imageUrl" controls [muted]="true" playsinline preload="metadata" class="h-56 w-full object-cover"></video>
+                <ng-template #bannerEditorimageUrlImage><img [src]="pendingMedia.banners?.url || bannerEditor.imageUrl" [alt]="bannerEditor.title || 'Preview banner'" class="h-56 w-full object-cover" /></ng-template>
               </div>
 
               <div class="grid gap-4 md:grid-cols-2">
@@ -215,7 +224,8 @@ const emptyEvent: HomeEvent = {
 
             <div class="grid gap-4">
               <article *ngFor="let banner of settings.banners" class="grid gap-4 rounded-lg border border-white/10 bg-[#071029] p-3 md:grid-cols-[160px_1fr]">
-                <img [src]="banner.imageUrl" [alt]="banner.title" class="h-28 w-full rounded-lg object-cover" />
+                <video *ngIf="banner.mediaType?.startsWith('video/'); else bannerimageUrlImage" [src]="banner.imageUrl" controls [muted]="true" playsinline preload="metadata" class="h-28 w-full rounded-lg object-cover"></video>
+                <ng-template #bannerimageUrlImage><img [src]="banner.imageUrl" [alt]="banner.title" class="h-28 w-full rounded-lg object-cover" /></ng-template>
                 <div class="min-w-0">
                   <div class="flex flex-wrap items-start justify-between gap-2">
                     <div>
@@ -328,11 +338,17 @@ const emptyEvent: HomeEvent = {
             </div>
           </section>
         </section>
-      </div>
+      </fieldset>
     </main>
   `,
 })
-export class AdminHomeContentComponent implements OnInit {
+export class AdminHomeContentComponent implements OnInit, OnDestroy {
+  pendingMedia: Partial<Record<'hero' | 'banners', { file: File; url: string }>> = {};
+  private settingsSubscription?: Subscription;
+  private destroyed = false;
+  uploading = false;
+  mediaError = '';
+
   settings: HomeContentSettings = { ...DEFAULT_HOME_CONTENT_SETTINGS };
   heroBannerEditor: HomeHeroBanner = { ...emptyHeroBanner };
   bannerEditor: HomeBanner = { ...emptyBanner };
@@ -344,11 +360,12 @@ export class AdminHomeContentComponent implements OnInit {
 
   constructor(
     private readonly homeContent: HomeContentService,
-    private readonly cdr: ChangeDetectorRef
+    private readonly cdr: ChangeDetectorRef,
+    private readonly api: DirectusApiService
   ) {}
 
   ngOnInit(): void {
-    this.homeContent.getSettings().subscribe((settings) => {
+    this.settingsSubscription = this.homeContent.getSettings().subscribe((settings) => {
       this.settings = {
         ...settings,
         heroBanners: [...settings.heroBanners],
@@ -362,13 +379,71 @@ export class AdminHomeContentComponent implements OnInit {
     this.newEvent();
   }
 
+  selectMedia(event: Event, target: 'hero' | 'banners'): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || this.uploading) return;
+    this.mediaError = '';
+    const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm'];
+    const limit = file.type.startsWith('video/') ? 100 : 20;
+    if (!allowed.includes(file.type) || !file.size || file.size > limit * 1024 * 1024) {
+      this.mediaError = 'Selecciona una imagen JPG, PNG, WebP o GIF de hasta 20 MB, o un video MP4 o WebM de hasta 100 MB.';
+      return;
+    }
+    this.clearPendingMedia(target);
+    this.pendingMedia[target] = { file, url: URL.createObjectURL(file) };
+  }
+
+  private clearPendingMedia(target: 'hero' | 'banners'): void {
+    const pending = this.pendingMedia[target];
+    if (pending) URL.revokeObjectURL(pending.url);
+    delete this.pendingMedia[target];
+  }
+
+  ngOnDestroy(): void {
+    this.destroyed = true;
+    this.settingsSubscription?.unsubscribe();
+    this.clearPendingMedia('hero');
+    this.clearPendingMedia('banners');
+  }
+
+  private async uploadPendingMedia(target: 'hero' | 'banners'): Promise<boolean> {
+    const pending = this.pendingMedia[target];
+    if (!pending) return true;
+    const { file } = pending;
+    this.mediaError = '';
+    this.uploading = true;
+    try {
+      const uploaded = await firstValueFrom(this.api.uploadFile(file, file.name, { auth: true }));
+      const url = this.api.assetUrl(uploaded.data.id);
+      if (target === 'hero') {
+        this.heroBannerEditor = { ...this.heroBannerEditor, src: url, mediaType: file.type };
+      } else {
+        this.bannerEditor = { ...this.bannerEditor, imageUrl: url, mediaType: file.type };
+      }
+      this.clearPendingMedia(target);
+      return true;
+    } catch {
+      this.mediaError = 'No se pudo subir el archivo. Pulsa Guardar para reintentar.';
+      return false;
+    } finally {
+      this.uploading = false;
+      if (!this.destroyed) this.cdr.detectChanges();
+    }
+  }
+
   editHeroBanner(banner: HomeHeroBanner): void {
+    if (this.uploading) return;
+    this.clearPendingMedia('hero');
     this.editingHeroBannerId = banner.id;
     this.heroBannerEditor = { ...banner };
     this.activeTab = 'hero';
   }
 
   newHeroBanner(): void {
+    if (this.uploading) return;
+    this.clearPendingMedia('hero');
     this.editingHeroBannerId = null;
     this.heroBannerEditor = {
       ...emptyHeroBanner,
@@ -376,10 +451,12 @@ export class AdminHomeContentComponent implements OnInit {
     };
   }
 
-  saveHeroBanner(): void {
-    if (!this.heroBannerEditor.src.trim()) {
+  async saveHeroBanner(): Promise<void> {
+    if (this.uploading || (!this.pendingMedia.hero && !this.heroBannerEditor.src.trim())) {
       return;
     }
+
+    if (!await this.uploadPendingMedia('hero')) return;
 
     const normalized = {
       ...this.heroBannerEditor,
@@ -403,12 +480,16 @@ export class AdminHomeContentComponent implements OnInit {
   }
 
   editBanner(banner: HomeBanner): void {
+    if (this.uploading) return;
+    this.clearPendingMedia('banners');
     this.editingBannerId = banner.id;
     this.bannerEditor = { ...banner };
     this.activeTab = 'banners';
   }
 
   newBanner(): void {
+    if (this.uploading) return;
+    this.clearPendingMedia('banners');
     this.editingBannerId = null;
     this.bannerEditor = {
       ...emptyBanner,
@@ -416,10 +497,12 @@ export class AdminHomeContentComponent implements OnInit {
     };
   }
 
-  saveBanner(): void {
-    if (!this.bannerEditor.title.trim() || !this.bannerEditor.imageUrl.trim()) {
+  async saveBanner(): Promise<void> {
+    if (this.uploading || !this.bannerEditor.title.trim() || (!this.pendingMedia.banners && !this.bannerEditor.imageUrl.trim())) {
       return;
     }
+
+    if (!await this.uploadPendingMedia('banners')) return;
 
     const normalized = {
       ...this.bannerEditor,
