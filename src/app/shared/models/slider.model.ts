@@ -1,4 +1,5 @@
 export interface SliderItem {
+  mediaType?: string;
   id?: string | number; // Ahora es opcional con el signo de interrogación
   title?: string;
   description?: string;

@@ -10,10 +10,11 @@
   <div class="overflow-hidden rounded-xl touch-pan-x">
     <div class="relative flex transition-transform duration-700 ease-in-out will-change-transform" 
          [style.transform]="transform">
-      <ng-container *ngFor="let banner of banners">
+      <ng-container *ngFor="let banner of banners; let i = index">
         <div class="min-w-full h-80 md:h-96 relative">
           <!-- Usamos la imagen del banner si existe, si no, usamos una imagen de Lorem Picsum -->
-          <img [src]="optimizeImage(banner.imageUrl || 'https://picsum.photos/id/' + (240 + banner.id) + '/1200/600', 768)"
+          <video *ngIf="banner.mediaType?.startsWith('video/') && i === currentIndex" [src]="banner.imageUrl" autoplay [muted]="true" loop playsinline [attr.aria-label]="banner.title" class="w-full h-full object-cover"></video>
+          <img *ngIf="!banner.mediaType?.startsWith('video/')" [src]="banner.mediaType === 'image/gif' ? banner.imageUrl : optimizeImage(banner.imageUrl || 'https://picsum.photos/id/' + (240 + banner.id) + '/1200/600', 768)"
                [attr.data-id]="banner.id"
                [alt]="banner.title"
                loading="lazy"
