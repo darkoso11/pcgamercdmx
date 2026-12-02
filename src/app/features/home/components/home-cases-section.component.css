@@ -1,0 +1,20 @@
+.cases-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1.5rem; }
+.case-card { grid-column: span 4; position: relative; display: block; min-width: 0; height: 16rem; overflow: hidden; border-radius: .75rem; }
+.case-card img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s; }
+.case-card:hover img { transform: scale(1.04); }
+.case-card:focus-visible { outline: 3px solid #c084fc; outline-offset: 4px; }
+.case-caption { position: absolute; inset: auto 0 0; padding: 1.25rem; background: linear-gradient(transparent, rgba(0,0,0,.9)); padding-top: 3rem; }
+@media (min-width: 1024px) {
+.cases-grid:not(.cases-grid--featured) > :last-child:nth-child(3n + 1) { grid-column: span 12; }
+.cases-grid:not(.cases-grid--featured) > :nth-last-child(2):nth-child(3n + 1),
+.cases-grid:not(.cases-grid--featured) > :last-child:nth-child(3n + 2) { grid-column: span 6; }
+
+  .cases-grid--featured { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 16rem; }
+  .cases-grid--featured .case-card { grid-column: span 1; height: 100%; }
+  .cases-grid--featured .case-card--featured { grid-column: span 2; grid-row: span 2; }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .cases-grid .case-card { grid-column: span 6; }
+}
+@media (max-width: 639px) { .cases-grid { display: flex; flex-direction: column; gap: 1rem; } }
+@media (prefers-reduced-motion: reduce) { .case-card img { transition: none; } .case-card:hover img { transform: none; } }

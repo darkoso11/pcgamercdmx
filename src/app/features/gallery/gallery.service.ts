@@ -50,7 +50,7 @@ export class GalleryService {
   getImages(admin = false): Observable<ImageItem[]> {
     return this.api.readItems<ImageItem>('pc_gallery_images', {
       fields: galleryImageFields, sort: 'sort_order,id', limit: -1,
-      ...(!admin ? { 'filter[published][_eq]': true } : {}),
+      ...(!admin ? { 'filter[published][_eq]': true, 'filter[category][_neq]': 'custom' } : {}),
     }, { auth: admin }).pipe(timeout(20000), map(response => response.data.map(normalizeImage)));
   }
 
