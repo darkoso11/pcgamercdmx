@@ -16,7 +16,7 @@ describe('AdminGalleryComponent upload validation', () => {
     gallery.saveImage.and.returnValue(of({ ...emptyGalleryImage(), id: 1 }));
     component = new AdminGalleryComponent(gallery, api, { markForCheck: () => {} } as ChangeDetectorRef);
     component.ready = true;
-    component.editor = { ...emptyGalleryImage(), title: 'PC', alt: 'PC azul', category: 'custom' };
+    component.editor = { ...emptyGalleryImage(), title: 'PC', alt: 'PC azul', category: 'gabinetes' };
   });
   afterEach(() => component.ngOnDestroy());
   it('does not upload or save corrupt bytes declared as an image', async () => {

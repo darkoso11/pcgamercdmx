@@ -1,0 +1,20 @@
+<section *ngIf="images.length" class="py-16 relative bg-pc-image-bg" aria-labelledby="cases-heading">
+  <h2 id="cases-heading" class="text-3xl md:text-4xl font-bold text-white text-center mb-12">
+    Gabinetes
+    <span class="block text-xl text-gray-300 mt-2 font-medium">Encuentra la inspiración para tu próximo equipo</span>
+  </h2>
+  <div class="max-w-7xl mx-auto px-4">
+    <div class="cases-grid" [class.cases-grid--featured]="images.length === 5 || images.length === 9">
+      <a *ngFor="let image of images; let first = first" routerLink="/galeria" [queryParams]="{category: 'gabinetes'}"
+        class="case-card group cyber-card" [class.case-card--featured]="first">
+        <img [src]="image.src" [alt]="image.alt || image.title" loading="lazy" decoding="async" (error)="removeImage(image)" />
+        <span class="case-caption">
+          <span class="block text-lg font-bold text-white">{{ image.title }}</span>
+        </span>
+      </a>
+    </div>
+    <div class="text-center mt-12">
+      <a routerLink="/galeria" [queryParams]="{category: 'gabinetes'}" class="inline-block bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-3 px-8 rounded-lg font-bold">Explorar todos los gabinetes</a>
+    </div>
+  </div>
+</section>
