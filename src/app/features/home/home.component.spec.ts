@@ -2,6 +2,7 @@ import { ComponentFixture, DeferBlockState, fakeAsync, TestBed, tick } from '@an
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
+import { GalleryService } from '../gallery/gallery.service';
 import { HomeComponent } from './home.component';
 import { CommunityService } from '../community/community.service';
 import { ProductsService } from '../products/services/products.service';
@@ -54,6 +55,7 @@ describe('HomeComponent', () => {
       imports: [HomeComponent],
       providers: [
         provideRouter([]),
+        { provide: GalleryService, useValue: { getImages: () => of([]) } },
         {
           provide: ProductsService,
           useValue: {

@@ -20,6 +20,7 @@ describe('GalleryService persistence', () => {
     service.getImages().subscribe(data => images = data);
     const request = http.expectOne(req => req.url.endsWith('/items/pc_gallery_images'));
     expect(request.request.params.get('filter[published][_eq]')).toBe('true');
+    expect(request.request.params.get('filter[category][_neq]')).toBe('custom');
     expect(request.request.headers.has('Authorization')).toBeFalse();
     request.flush({ data: [] });
     expect(images).toEqual([]);

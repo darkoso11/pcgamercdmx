@@ -244,7 +244,6 @@ export const COMMERCIAL_CONTENT: Record<string, CommercialContent> = {
             "heading": "",
             "paragraphs": [
               "En <a href=\"/\">PC Gamer CDMX</a> tenemos la mejor variedad en modelos de <a href=\"/pc-gamer-gama-media\">pc gamer gama media</a> y <a href=\"/pc-gamer-gama-alta\">pc gamer gama alta</a> adaptados a tu presupuesto creativo.",
-              "Además, si quieres que tu espacio luzca único, podemos personalizar tu gabinete (Custom Case) con temáticas especiales.",
               "Pásate por nuestro local en la ciudad, arma tu rig en vivo con garantía de un año con nosotros y hasta si quieres, con tus amigos e impulsa tus producciones hoy mismo."
             ]
           }
@@ -488,7 +487,6 @@ export const COMMERCIAL_CONTENT: Record<string, CommercialContent> = {
             "heading": "",
             "paragraphs": [
               "En <a href=\"/\">PC Gamer CDMX</a> contamos con excelentes opciones para tu workstation y opciones de <a href=\"/pc-gamer-gama-media\">pc gamer gama media</a> o en <a href=\"/pc-gamer-gama-alta\">pc gamer gama alta</a> listas para adaptarse a tus requerimientos.",
-              "Además, si quieres un toque estético único en tu oficina, personalizamos tu gabinete (Custom Case) a tu gusto.",
               "Visítanos en nuestro local, presenciarás el ensamble de tu equipo o aún mejor, podrás armar tu pc junto con amigos y nuestra asesoría en todo momento. ¡Lleva tu trabajo al siguiente nivel!"
             ]
           }
@@ -730,7 +728,6 @@ export const COMMERCIAL_CONTENT: Record<string, CommercialContent> = {
             "heading": "",
             "paragraphs": [
               "En <a href=\"/\">PC Gamer CDMX</a> contamos con una selección completa en <a href=\"/pc-gamer-gama-media\">pc gamer gama media</a> y <a href=\"/pc-gamer-gama-alta\">pc gamer gama</a> alta preparadas para tus directos.",
-              "Además, si quieres que tu espacio en cámara resalte, realizamos un custom Case con temáticas únicas que se identifiquen contigo.",
               "Visítanos en nuestro local, presenciarás el ensamble en vivo o bien podrás pasar momentos muy divertidos armando tu compu tú mismo con nuestra asesoría profesional."
             ]
           }
@@ -1034,7 +1031,6 @@ export const COMMERCIAL_CONTENT: Record<string, CommercialContent> = {
             "heading": "",
             "paragraphs": [
               "En <a href=\"/\">PC Gamer CDMX</a> tenemos todo lo que necesitas para llevar tu experiencia al siguiente nivel, así ya no te preocupas por el ensamble, ya que contamos con paquetes armados en categoría o bien, quieres vivir la experiencia completa, te asesoramos para que armes tu computadora soñada.",
-              "¿Quieres que tu setup resalte en redes o directos? También elaboramos custom case con diseños más que sorprendentes que reflejan tu personalidad.",
               "Arma tu pc gamer gama media o gama alta con tus amigos en nuestra sucursal y llévate la pc gamer definitiva lista para la acción."
             ]
           }

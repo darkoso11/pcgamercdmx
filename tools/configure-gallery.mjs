@@ -62,7 +62,7 @@ let settings = existing.some(c => c.collection === 'pc_gallery_settings') || wri
   ? (await request('/items/pc_gallery_settings?filter[id][_eq]=1')).data[0] : null;
 if (!settings && write) settings = (await request('/items/pc_gallery_settings', 'POST', {
   id: 1, heading: 'GALERÍA CYBER', subtitle: 'Explora nuestras creaciones y productos en un universo digital',
-  seo_title: 'Galería | PC Gamer CDMX', seo_description: 'Galería de ensambles, gabinetes personalizados y setups creados por PC Gamer CDMX.',
+  seo_title: 'Galería | PC Gamer CDMX', seo_description: 'Galería de ensambles, gabinetes y setups creados por PC Gamer CDMX.',
   social_image_id: null, legacy_imported: false,
 })).data;
 if (migrate && !settings?.legacy_imported) {
