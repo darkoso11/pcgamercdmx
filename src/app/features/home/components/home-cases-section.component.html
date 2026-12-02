@@ -7,7 +7,7 @@
     <div class="cases-grid" [class.cases-grid--featured]="images.length === 5 || images.length === 9">
       <a *ngFor="let image of images; let first = first" routerLink="/galeria" [queryParams]="{category: 'gabinetes'}"
         class="case-card group cyber-card" [class.case-card--featured]="first">
-        <img [src]="image.src" [alt]="image.alt || image.title" loading="lazy" decoding="async" (error)="removeImage(image)" />
+        <img [src]="image.src" alt="" loading="lazy" decoding="async" (error)="removeImage(image)" />
         <span class="case-caption">
           <span class="block text-lg font-bold text-white">{{ image.title }}</span>
         </span>

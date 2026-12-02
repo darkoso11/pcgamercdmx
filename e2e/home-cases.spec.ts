@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 
 const images = Array.from({ length: 16 }, (_, id) => ({
   id, src: `/assets/img/ensambles/gama-alta/${id % 2 ? 'workstation' : 'hyperion'}.jpg?case=${id}`,
@@ -78,4 +79,18 @@ test('639px uses one column', async ({ page }) => {
   }));
   expect(new Set(boxes.map(box => box.x)).size).toBe(1);
   expect(new Set(boxes.map(box => box.y)).size).toBe(4);
+});
+
+
+test('case links announce each cabinet name only once', async ({ page }) => {
+  await page.route('**/items/pc_gallery_images?**', route => route.fulfill({ json: { data: images.slice(0, 4) } }));
+  await page.goto('/');
+  const section = page.locator('app-home-cases-section');
+  await expect(section.locator('.case-card')).toHaveCount(4);
+  await section.scrollIntoViewIfNeeded();
+  const results = await new AxeBuilder({ page }).include('app-home-cases-section').withRules(['image-redundant-alt', 'link-name']).analyze();
+  expect(results.violations).toEqual([]);
+  for (const image of images.slice(0, 4)) {
+    await expect(section.getByRole('link', { name: image.title, exact: true })).toHaveCount(1);
+  }
 });
