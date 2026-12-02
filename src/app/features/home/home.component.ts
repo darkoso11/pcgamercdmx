@@ -30,7 +30,7 @@ import {
   HomeBlogSectionComponent,
 } from './components/home-blog-section.component';
 import { HomeCommunitySectionComponent } from './components/home-community-section.component';
-import { HomeCustomCasesSectionComponent } from './components/home-custom-cases-section.component';
+import { HomeCasesSectionComponent } from './components/home-cases-section.component';
 import { HomeProjectRequestSectionComponent } from './components/home-project-request-section.component';
 import { HomeServicesSectionComponent } from './components/home-services-section.component';
 import { DEFAULT_HOME_CONTENT_SETTINGS, HomeBanner, HomeContentService, HomeEvent, HomeHeroBanner } from './services/home-content.service';
@@ -63,7 +63,7 @@ interface HomePeripheralItem {
     BrandsSectionComponent,
     HomeBlogSectionComponent,
     HomeCommunitySectionComponent,
-    HomeCustomCasesSectionComponent,
+    HomeCasesSectionComponent,
     HomeProjectRequestSectionComponent,
     HomeServicesSectionComponent,
   ],
@@ -416,67 +416,6 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   // Velocidad de escritura en milisegundos
   private typingSpeed = 40;
-
-  // Datos para la sección Custom Case
-  customCases = [
-    {
-      id: 'case001',
-      title: 'CyberShadow V3',
-      imageUrl: 'assets/img/custom/IMG-20250208-WA0075.webp',
-      description:
-        'Gabinete con panel de vidrio templado, refrigeración líquida y luces RGB direccionables.',
-      tags: ['RGB', 'Vidrio', 'Refrigeración Líquida'],
-    },
-    {
-      id: 'case002',
-      title: 'Neon Pulse',
-      imageUrl: 'assets/img/custom/IMG-20250208-WA0059.webp',
-      description:
-        'Compacto pero potente, con sistema de iluminación personalizado y cable management optimizado.',
-      tags: ['Compacto', 'RGB', 'Silencioso'],
-    },
-    {
-      id: 'case003',
-      title: 'Arctic Frost',
-      imageUrl: 'assets/img/custom/IMG-20250208-WA0066.webp',
-      description:
-        'Diseño blanco minimalista con acentos LED azules y excelente flujo de aire.',
-      tags: ['Blanco', 'Airflow', 'Minimalista'],
-    },
-    {
-      id: 'case004',
-      title: 'Dragon Fire',
-      imageUrl: 'assets/img/custom/IMG-20250208-WA0071.webp',
-      description:
-        'Gabinete gaming agresivo con panel lateral de vidrio templado y soporte para múltiples radiadores.',
-      tags: ['Gaming', 'RGB', 'ATX'],
-    },
-    {
-      id: 'case005',
-      title: 'Phantom Stealth',
-      imageUrl: 'assets/img/custom/IMG-20250208-WA0072.webp',
-      description:
-        'Diseño negro mate con detalles sutiles y configuración silenciosa.',
-      tags: ['Silencioso', 'Negro', 'Minimalista'],
-    },
-    {
-      id: 'case006',
-      title: 'Quantum Flux',
-      imageUrl: 'assets/img/custom/IMG-20250208-WA0056.webp',
-      description:
-        'Gabinete premium con iluminación RGB integrada y soporte para hardware de alta gama.',
-      tags: ['Premium', 'E-ATX', 'RGB'],
-    },
-    {
-      id: 'case007',
-      title: 'Vortex Core',
-      imageUrl: 'assets/img/custom/IMG-20250208-WA0078.webp',
-      description:
-        'Diseño compacto optimizado para máximo rendimiento térmico.',
-      tags: ['Compacto', 'Airflow', 'Mini-ITX'],
-    },
-  ];
-
 
   // Datos para sección de periféricos
   peripheralCategories = [
