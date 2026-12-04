@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { revealHomeSections } from './support/home-page';
 
 for (const width of [1280, 390]) {
-  test(`community rotates and events honor saved visibility at ${width}px`, async ({ page }) => {
+  test(`community rotates on reload at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
     await revealHomeSections(page);
@@ -16,15 +16,24 @@ for (const width of [1280, 390]) {
     await revealHomeSections(page);
     await expect(cards).toHaveCount(8, { timeout: 15000 });
     expect(await cards.allTextContents()).not.toEqual(first);
-    await page.evaluate(() => localStorage.setItem('pcgamer.home.content', JSON.stringify({
-      showUpcomingEvents: true,
-      events: [
-        { id: 'meeting', day: '12', month: 'DIC', title: 'Encuentro de la comunidad', description: 'Una tarde de gaming, hardware y ensambles en CDMX.', link: '/contacto', ctaText: 'Ver información', active: true },
-        { id: 'hidden', day: '15', month: 'DIC', title: 'Evento oculto', active: false },
-      ],
-    })));
-    await page.reload();
+  });
+
+  test(`events honor saved visibility at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    // Seed once so reloading still verifies the updated visibility setting.
+    await page.addInitScript(() => {
+      if (localStorage.getItem('pcgamer.home.content') !== null) return;
+      localStorage.setItem('pcgamer.home.content', JSON.stringify({
+        showUpcomingEvents: true,
+        events: [
+          { id: 'meeting', day: '12', month: 'DIC', title: 'Encuentro de la comunidad', description: 'Una tarde de gaming, hardware y ensambles en CDMX.', link: '/contacto', ctaText: 'Ver información', active: true },
+          { id: 'hidden', day: '15', month: 'DIC', title: 'Evento oculto', active: false },
+        ],
+      }));
+    });
+    await page.goto('/');
     await revealHomeSections(page);
+    const cards = page.locator('app-home-community-section h3');
     const section = page.locator('app-home-events-section');
     await expect(section).toBeVisible({ timeout: 15000 });
     await expect(section.locator('article')).toHaveCount(1);
