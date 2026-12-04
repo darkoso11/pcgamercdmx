@@ -91,7 +91,7 @@ describe('HomeContentService', () => {
     const events = await firstValueFrom(service.getActiveEvents());
 
     expect(settings.showUpcomingEvents).toBeFalse();
-    expect(events.length).toBe(1);
-    expect(events[0].title).toBe('LAN Party');
+    expect(events).toEqual([]);
+    expect(settings.events[0].title).toBe('LAN Party');
   });
 });
