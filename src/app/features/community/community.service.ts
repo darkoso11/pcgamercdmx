@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable, map, of } from 'rxjs';
+import { BehaviorSubject, Observable, map, of, take } from 'rxjs';
 import {
   CommunityCollaborator,
   CommunityPageSettings,
@@ -14,6 +14,7 @@ const settingsKey = 'pcgamer.community.settings';
   providedIn: 'root',
 })
 export class CommunityService {
+  private lastRotationStart: string | null = null;
   private readonly collaboratorsSubject = new BehaviorSubject<CommunityCollaborator[]>(
     this.loadCollaborators()
   );
@@ -31,12 +32,25 @@ export class CommunityService {
 
   getFeaturedCollaborators(limit = 8): Observable<CommunityCollaborator[]> {
     return this.getCollaborators().pipe(
-      map((items) =>
-        items
-          .filter((item) => item.featured)
-          .concat(items.filter((item) => !item.featured))
-          .slice(0, limit)
-      )
+      take(1),
+      map((items) => {
+        if (!items.length || limit <= 0) return [];
+        let previous = this.lastRotationStart;
+        try {
+          previous = sessionStorage.getItem('pcgamer.community.rotation') ?? previous;
+        } catch { /* Rotation still works in memory when storage is unavailable. */ }
+        const previousIndex = items.findIndex((item) => item.id === previous);
+        const step = Math.min(limit, Math.max(1, items.length - 1));
+        const start = previousIndex < 0
+          ? Math.floor(Math.random() * items.length)
+          : (previousIndex + step) % items.length;
+        const selected = items.slice(start).concat(items.slice(0, start)).slice(0, limit);
+        this.lastRotationStart = selected[0].id;
+        try {
+          sessionStorage.setItem('pcgamer.community.rotation', this.lastRotationStart);
+        } catch { /* Do not prevent the home from loading without storage. */ }
+        return selected;
+      })
     );
   }
 

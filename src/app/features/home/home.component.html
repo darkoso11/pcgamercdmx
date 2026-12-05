@@ -144,11 +144,11 @@
     </div>
   </section>
 
-  <app-home-community-section
-    [influencers]="influencers"
-    [showUpcomingEvents]="showUpcomingEvents"
-    [events]="upcomingEvents"
-  ></app-home-community-section>
+  <app-home-community-section [influencers]="influencers"></app-home-community-section>
+
+  @if (showUpcomingEvents && upcomingEvents.length) {
+    <app-home-events-section [events]="upcomingEvents"></app-home-events-section>
+  }
 
   <app-brands-section></app-brands-section>
 

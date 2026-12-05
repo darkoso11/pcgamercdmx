@@ -17,4 +17,14 @@ describe('BannersSliderComponent', () => {
     expect(component.stopAutoPlay).toHaveBeenCalled();
     expect(event.preventDefault).toHaveBeenCalled();
   });
+  it('keeps a valid slide after active event banners are removed', () => {
+    const component = new BannersSliderComponent(jasmine.createSpyObj<ChangeDetectorRef>('cdr', ['detectChanges']), new NgZone({}));
+    component.currentIndex = 3;
+    component.transform = 'translateX(-300%)';
+    component.banners = [{}];
+    component.ngOnChanges();
+    expect(component.currentIndex).toBe(0);
+    expect(component.transform).toBe('translateX(0%)');
+  });
+
 });
