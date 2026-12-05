@@ -29,11 +29,12 @@ import {
   HomeBlogPost,
   HomeBlogSectionComponent,
 } from './components/home-blog-section.component';
+import { HomeEventsSectionComponent } from './components/home-events-section.component';
 import { HomeCommunitySectionComponent } from './components/home-community-section.component';
 import { HomeCasesSectionComponent } from './components/home-cases-section.component';
 import { HomeProjectRequestSectionComponent } from './components/home-project-request-section.component';
 import { HomeServicesSectionComponent } from './components/home-services-section.component';
-import { DEFAULT_HOME_CONTENT_SETTINGS, HomeBanner, HomeContentService, HomeEvent, HomeHeroBanner } from './services/home-content.service';
+import { publicHomeBanners, visibleHomeEvents, DEFAULT_HOME_CONTENT_SETTINGS, HomeBanner, HomeContentService, HomeEvent, HomeHeroBanner } from './services/home-content.service';
 
 interface HomePeripheralItem {
   id: number;
@@ -63,6 +64,7 @@ interface HomePeripheralItem {
     BrandsSectionComponent,
     HomeBlogSectionComponent,
     HomeCommunitySectionComponent,
+    HomeEventsSectionComponent,
     HomeCasesSectionComponent,
     HomeProjectRequestSectionComponent,
     HomeServicesSectionComponent,
@@ -124,7 +126,7 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   banners: HomeBanner[] = [...DEFAULT_HOME_CONTENT_SETTINGS.banners];
 
-  showUpcomingEvents = true;
+  showUpcomingEvents = false;
   upcomingEvents: HomeEvent[] = [];
   @ViewChild('bannersSlider') bannersSlider?: BannersSliderComponent;
   private homeContentSubscription?: Subscription;
@@ -178,14 +180,12 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   private loadHomeContent(): void {
     this.homeContentSubscription = this.homeContentService.getSettings().subscribe((settings) => {
-      this.banners = settings.banners
-        .filter((banner) => banner.active)
-        .sort((a, b) => a.sortOrder - b.sortOrder);
+      this.banners = publicHomeBanners(settings);
       this.sliderImages = [this.logoBanner, ...settings.heroBanners
         .filter((banner) => banner.active && banner.src !== this.logoBanner.src)
         .sort((a, b) => a.sortOrder - b.sortOrder)];
       this.showUpcomingEvents = settings.showUpcomingEvents;
-      this.upcomingEvents = settings.events.filter((event) => event.active);
+      this.upcomingEvents = visibleHomeEvents(settings);
       this.cdr.detectChanges();
     });
   }
