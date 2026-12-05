@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, OnDestroy, HostListener, ChangeDetectorRef, NgZone } from '@angular/core';
+import { Component, Input, OnInit, OnDestroy, OnChanges, HostListener, ChangeDetectorRef, NgZone } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { optimizedImageUrl } from '../../../utils/image-url.util';
@@ -10,7 +10,7 @@ import { optimizedImageUrl } from '../../../utils/image-url.util';
   templateUrl: './banners-slider.component.html',
   styleUrls: ['./banners-slider.component.css']
 })
-export class BannersSliderComponent implements OnInit, OnDestroy {
+export class BannersSliderComponent implements OnInit, OnDestroy, OnChanges {
   readonly optimizeImage = optimizedImageUrl;
   @Input() banners: any[] = [];
   @Input() autoPlay: boolean = true;
@@ -76,6 +76,13 @@ export class BannersSliderComponent implements OnInit, OnDestroy {
     }
   }
   
+  ngOnChanges(): void {
+    if (this.currentIndex >= this.banners.length) {
+      this.currentIndex = 0;
+      this.transform = 'translateX(0%)';
+    }
+  }
+
   ngOnInit(): void {
     if (this.autoPlay) {
       this.startAutoPlay();
@@ -139,16 +146,13 @@ export class BannersSliderComponent implements OnInit, OnDestroy {
   
   isExternalLink(url: string): boolean {
     if (!url) return false;
-    return url.startsWith('http://') || url.startsWith('https://');
+    return /^(https?:)?\/\//i.test(url.trim());
   }
   
   handleImageError(event: Event): void {
     const img = event.target as HTMLImageElement;
     if (img) {
-      const bannerId = img.getAttribute('data-id') || '1';
-      const numericId = Number.parseInt(bannerId, 10);
-      img.src = `https://picsum.photos/id/${240 + (Number.isNaN(numericId) ? 1 : numericId)}/1200/600`;
-      img.onerror = null;
+      img.hidden = true;
     }
   }
   

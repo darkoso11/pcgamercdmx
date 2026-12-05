@@ -9,6 +9,7 @@ import {
   DEFAULT_HOME_CONTENT_SETTINGS,
   HomeBanner,
   HomeContentService,
+  HomeContentConflictError,
   HomeContentSettings,
   HomeEvent,
   HomeHeroBanner,
@@ -43,7 +44,7 @@ const emptyEvent: HomeEvent = {
   description: '',
   link: '/contacto',
   ctaText: '',
-  active: true,
+  active: false,
 };
 
 @Component({
@@ -56,6 +57,7 @@ const emptyEvent: HomeEvent = {
     <main class="min-h-screen bg-[#071029] px-6 py-8 text-white">
       <fieldset [disabled]="uploading" class="mx-auto max-w-7xl min-w-0">
         <p *ngIf="uploading" role="status" class="mb-4 text-cyan-200">Subiendo archivo…</p>
+        <p *ngIf="saveError" role="alert" class="mb-4 text-red-300">{{ saveError }}</p>
         <p *ngIf="mediaError" role="alert" class="mb-4 text-red-300">{{ mediaError }}</p>
         <div class="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
@@ -291,6 +293,16 @@ const emptyEvent: HomeEvent = {
                 <textarea [(ngModel)]="eventEditor.description" name="eventDescription" rows="3" class="w-full rounded-lg border border-white/10 bg-[#071029] px-4 py-3 outline-none focus:border-pink-300"></textarea>
               </label>
 
+              <label class="space-y-2">
+                <span class="text-xs uppercase tracking-[0.18em] text-slate-400">Imagen del evento (opcional)</span>
+                <input type="file" name="eventImage" accept="image/jpeg,image/png,image/webp,image/gif" (change)="selectMedia($event, 'events')" class="w-full min-w-0 rounded-lg border border-cyan-300/30 bg-[#071029] p-3 text-sm text-slate-300 file:mr-4 file:cursor-pointer file:rounded-lg file:border file:border-cyan-200 file:bg-cyan-300 file:px-4 file:py-3 file:font-bold file:text-slate-950 hover:file:bg-cyan-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 disabled:opacity-50 disabled:file:cursor-not-allowed" />
+                <span class="block text-xs text-slate-400">JPG, PNG, WebP o GIF de hasta 20 MB. Puedes guardar el evento sin imagen.</span>
+              </label>
+              <div *ngIf="pendingMedia.events || eventEditor.imageUrl" class="rounded-lg border border-white/10 bg-[#071029] p-3">
+                <img [src]="pendingMedia.events?.url || eventEditor.imageUrl" alt="Vista previa del evento" class="max-h-56 w-full rounded-lg object-contain" />
+                <button type="button" (click)="removeEventImage()" class="mt-3 text-sm font-bold text-pink-300 hover:text-white">Quitar imagen</button>
+              </div>
+
               <div class="grid gap-4 md:grid-cols-2">
                 <label class="space-y-2">
                   <span class="text-xs uppercase tracking-[0.18em] text-slate-400">Link</span>
@@ -343,11 +355,12 @@ const emptyEvent: HomeEvent = {
   `,
 })
 export class AdminHomeContentComponent implements OnInit, OnDestroy {
-  pendingMedia: Partial<Record<'hero' | 'banners', { file: File; url: string }>> = {};
+  pendingMedia: Partial<Record<'hero' | 'banners' | 'events', { file: File; url: string }>> = {};
   private settingsSubscription?: Subscription;
   private destroyed = false;
   uploading = false;
   mediaError = '';
+  saveError = '';
 
   settings: HomeContentSettings = { ...DEFAULT_HOME_CONTENT_SETTINGS };
   heroBannerEditor: HomeHeroBanner = { ...emptyHeroBanner };
@@ -379,23 +392,25 @@ export class AdminHomeContentComponent implements OnInit, OnDestroy {
     this.newEvent();
   }
 
-  selectMedia(event: Event, target: 'hero' | 'banners'): void {
+  selectMedia(event: Event, target: 'hero' | 'banners' | 'events'): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
     if (!file || this.uploading) return;
     this.mediaError = '';
-    const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm'];
+    const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', ...(target === 'events' ? [] : ['video/mp4', 'video/webm'])];
     const limit = file.type.startsWith('video/') ? 100 : 20;
     if (!allowed.includes(file.type) || !file.size || file.size > limit * 1024 * 1024) {
-      this.mediaError = 'Selecciona una imagen JPG, PNG, WebP o GIF de hasta 20 MB, o un video MP4 o WebM de hasta 100 MB.';
+      this.mediaError = target === 'events'
+        ? 'Selecciona una imagen JPG, PNG, WebP o GIF de hasta 20 MB.'
+        : 'Selecciona una imagen JPG, PNG, WebP o GIF de hasta 20 MB, o un video MP4 o WebM de hasta 100 MB.';
       return;
     }
     this.clearPendingMedia(target);
     this.pendingMedia[target] = { file, url: URL.createObjectURL(file) };
   }
 
-  private clearPendingMedia(target: 'hero' | 'banners'): void {
+  private clearPendingMedia(target: 'hero' | 'banners' | 'events'): void {
     const pending = this.pendingMedia[target];
     if (pending) URL.revokeObjectURL(pending.url);
     delete this.pendingMedia[target];
@@ -406,9 +421,10 @@ export class AdminHomeContentComponent implements OnInit, OnDestroy {
     this.settingsSubscription?.unsubscribe();
     this.clearPendingMedia('hero');
     this.clearPendingMedia('banners');
+    this.clearPendingMedia('events');
   }
 
-  private async uploadPendingMedia(target: 'hero' | 'banners'): Promise<boolean> {
+  private async uploadPendingMedia(target: 'hero' | 'banners' | 'events'): Promise<boolean> {
     const pending = this.pendingMedia[target];
     if (!pending) return true;
     const { file } = pending;
@@ -419,6 +435,8 @@ export class AdminHomeContentComponent implements OnInit, OnDestroy {
       const url = this.api.assetUrl(uploaded.data.id);
       if (target === 'hero') {
         this.heroBannerEditor = { ...this.heroBannerEditor, src: url, mediaType: file.type };
+      } else if (target === 'events') {
+        this.eventEditor = { ...this.eventEditor, imageUrl: url };
       } else {
         this.bannerEditor = { ...this.bannerEditor, imageUrl: url, mediaType: file.type };
       }
@@ -467,8 +485,7 @@ export class AdminHomeContentComponent implements OnInit, OnDestroy {
     this.settings.heroBanners = exists
       ? this.settings.heroBanners.map((banner) => (banner.id === normalized.id ? normalized : banner))
       : [...this.settings.heroBanners, normalized];
-    this.saveSettings();
-    this.newHeroBanner();
+    this.saveSettings(() => this.newHeroBanner());
   }
 
   deleteHeroBanner(id: string): void {
@@ -513,8 +530,7 @@ export class AdminHomeContentComponent implements OnInit, OnDestroy {
     this.settings.banners = exists
       ? this.settings.banners.map((banner) => (banner.id === normalized.id ? normalized : banner))
       : [...this.settings.banners, normalized];
-    this.saveSettings();
-    this.newBanner();
+    this.saveSettings(() => this.newBanner());
   }
 
   deleteBanner(id: string): void {
@@ -526,31 +542,42 @@ export class AdminHomeContentComponent implements OnInit, OnDestroy {
   }
 
   editEvent(event: HomeEvent): void {
+    if (this.uploading) return;
+    this.clearPendingMedia('events');
     this.editingEventId = event.id;
     this.eventEditor = { ...event };
     this.activeTab = 'events';
   }
 
   newEvent(): void {
+    if (this.uploading) return;
+    this.clearPendingMedia('events');
     this.editingEventId = null;
     this.eventEditor = { ...emptyEvent };
   }
 
-  saveEvent(): void {
-    if (!this.eventEditor.title.trim() || !this.eventEditor.day.trim()) {
+  removeEventImage(): void {
+    if (this.uploading) return;
+    this.clearPendingMedia('events');
+    this.eventEditor = { ...this.eventEditor, imageUrl: undefined };
+  }
+
+  async saveEvent(): Promise<void> {
+    if (this.uploading || !this.eventEditor.title.trim() || !this.eventEditor.day.trim()) {
       return;
     }
 
+    if (this.pendingMedia.events && !await this.uploadPendingMedia('events')) return;
+
     const normalized = {
       ...this.eventEditor,
-      id: this.eventEditor.id || this.slugify(this.eventEditor.title),
+      id: this.editingEventId || crypto.randomUUID(),
     };
     const exists = this.settings.events.some((event) => event.id === normalized.id);
     this.settings.events = exists
       ? this.settings.events.map((event) => (event.id === normalized.id ? normalized : event))
       : [...this.settings.events, normalized];
-    this.saveSettings();
-    this.newEvent();
+    this.saveSettings(() => this.newEvent());
   }
 
   toggleUpcomingEvents(): void {
@@ -566,10 +593,20 @@ export class AdminHomeContentComponent implements OnInit, OnDestroy {
     this.saveSettings();
   }
 
-  saveSettings(): void {
-    this.homeContent.saveSettings(this.settings).subscribe((settings) => {
-      this.settings = { ...settings };
-      this.cdr.detectChanges();
+  saveSettings(onSaved?: () => void): void {
+    this.saveError = '';
+    this.homeContent.saveSettings(this.settings).subscribe({
+      next: (settings) => {
+        this.settings = { ...settings };
+        onSaved?.();
+        this.cdr.detectChanges();
+      },
+      error: (error: unknown) => {
+        this.saveError = error instanceof HomeContentConflictError
+          ? error.message
+          : 'No se pudieron guardar los cambios en este navegador. Revisa el almacenamiento e inténtalo de nuevo.';
+        this.cdr.detectChanges();
+      },
     });
   }
 
@@ -577,7 +614,13 @@ export class AdminHomeContentComponent implements OnInit, OnDestroy {
     if (!confirm('Restaurar banners y eventos base?')) {
       return;
     }
-    this.homeContent.reset();
+    this.saveError = '';
+    try {
+      this.homeContent.reset();
+    } catch (error) {
+      this.saveError = error instanceof HomeContentConflictError ? error.message : 'No se pudo restaurar la configuración. Revisa el almacenamiento del navegador.';
+      return;
+    }
     this.newHeroBanner();
     this.newBanner();
     this.newEvent();

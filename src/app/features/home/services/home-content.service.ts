@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable, map, of } from 'rxjs';
+import { BehaviorSubject, Observable, map, of, throwError } from 'rxjs';
 
 export interface HomeBanner {
   mediaType?: string;
@@ -25,6 +25,7 @@ export interface HomeHeroBanner {
 }
 
 export interface HomeEvent {
+  imageUrl?: string;
   id: string;
   day: string;
   month: string;
@@ -45,7 +46,7 @@ export interface HomeContentSettings {
 const settingsKey = 'pcgamer.home.content';
 
 export const DEFAULT_HOME_CONTENT_SETTINGS: HomeContentSettings = {
-  showUpcomingEvents: true,
+  showUpcomingEvents: false,
   heroBanners: [
     {
       id: 'hero-hbjnkhgnm',
@@ -102,29 +103,34 @@ export const DEFAULT_HOME_CONTENT_SETTINGS: HomeContentSettings = {
       sortOrder: 3,
     },
   ],
-  events: [
-    {
-      id: 'torneo-valorant',
-      day: '25',
-      month: 'JUN',
-      title: 'Torneo de Valorant',
-      description: 'Compite con los mejores jugadores de CDMX.',
-      link: '/contacto',
-      ctaText: 'Ver información de contacto',
-      active: true,
-    },
-    {
-      id: 'stream-ensamble',
-      day: '10',
-      month: 'JUL',
-      title: 'Stream de Ensamble en Vivo',
-      description: 'Aprende a ensamblar tu PC con expertos.',
-      link: '/contacto',
-      ctaText: 'Agendar recordatorio',
-      active: true,
-    },
-  ],
+  events: [],
 };
+
+export class HomeContentConflictError extends Error {
+  constructor() {
+    super('La configuración cambió en otra pestaña. Se cargó el estado actual; revisa los cambios antes de guardar de nuevo.');
+  }
+}
+
+export function visibleHomeEvents(settings: HomeContentSettings): HomeEvent[] {
+  return settings.showUpcomingEvents ? settings.events.filter(event => event.active) : [];
+}
+
+export function publicHomeBanners(settings: HomeContentSettings): HomeBanner[] {
+  const promotions = settings.banners.filter(banner => banner.active).sort((a, b) => a.sortOrder - b.sortOrder);
+  const events = visibleHomeEvents(settings).map((event, index) => ({
+    id: `event-${event.id}`,
+    title: event.title,
+    description: `${event.day} ${event.month} — ${event.description}`,
+    imageUrl: event.imageUrl || '',
+    link: event.link || '/contacto',
+    ctaText: event.ctaText || 'Ver evento',
+    badgeText: 'EVENTO',
+    active: true,
+    sortOrder: index,
+  }));
+  return [...events, ...promotions];
+}
 
 @Injectable({
   providedIn: 'root',
@@ -139,11 +145,7 @@ export class HomeContentService {
   }
 
   getActiveBanners(): Observable<HomeBanner[]> {
-    return this.getSettings().pipe(
-      map((settings) =>
-        this.sortBanners(settings.banners).filter((banner) => banner.active)
-      )
-    );
+    return this.getSettings().pipe(map(publicHomeBanners));
   }
 
   getActiveHeroBanners(): Observable<HomeHeroBanner[]> {
@@ -155,27 +157,42 @@ export class HomeContentService {
   }
 
   getActiveEvents(): Observable<HomeEvent[]> {
-    return this.getSettings().pipe(
-      map((settings) => settings.events.filter((event) => event.active))
-    );
+    return this.getSettings().pipe(map(visibleHomeEvents));
   }
 
   saveSettings(settings: HomeContentSettings): Observable<HomeContentSettings> {
     const next = this.normalizeSettings(settings);
+    try {
+      this.assertCurrentSettings();
+      this.writeStorage(next);
+    } catch (error) {
+      // Restore subscribers to the persisted state; a failed save is not an activation.
+      this.settingsSubject.next(this.settingsSubject.value);
+      return throwError(() => error);
+    }
     this.settingsSubject.next(next);
-    this.writeStorage(next);
     return of(next);
   }
 
   reset(): void {
-    this.settingsSubject.next(DEFAULT_HOME_CONTENT_SETTINGS);
+    this.assertCurrentSettings();
     this.writeStorage(DEFAULT_HOME_CONTENT_SETTINGS);
+    this.settingsSubject.next(DEFAULT_HOME_CONTENT_SETTINGS);
+  }
+
+  private assertCurrentSettings(): void {
+    const latest = this.loadSettings();
+    if (JSON.stringify(latest) !== JSON.stringify(this.settingsSubject.value)) {
+      this.settingsSubject.next(latest);
+      throw new HomeContentConflictError();
+    }
   }
 
   private normalizeSettings(settings: HomeContentSettings): HomeContentSettings {
     return {
       ...DEFAULT_HOME_CONTENT_SETTINGS,
       ...settings,
+      showUpcomingEvents: settings.showUpcomingEvents === true,
       heroBanners: this.sortHeroBanners(
         settings.heroBanners ?? DEFAULT_HOME_CONTENT_SETTINGS.heroBanners
       ).filter(banner => !banner.src.includes('Gabinete-NZXT-H9-Flow-01')).map((banner, index) => ({
@@ -183,15 +200,16 @@ export class HomeContentService {
         id: banner.id || this.slugify(banner.alt || `hero-banner-${index + 1}`),
         sortOrder: Number(banner.sortOrder) || index + 1,
       })),
-      banners: this.sortBanners(settings.banners).map((banner, index) => ({
+      banners: this.sortBanners(settings.banners ?? DEFAULT_HOME_CONTENT_SETTINGS.banners).map((banner, index) => ({
         ...banner,
         imageUrl: banner.imageUrl.includes('Gabinete-NZXT-H9-Flow-01')
           ? 'assets/img/gabinetes/HBJNKHGNM.png' : banner.imageUrl,
         id: banner.id || this.slugify(banner.title || `banner-${index + 1}`),
         sortOrder: Number(banner.sortOrder) || index + 1,
       })),
-      events: settings.events.map((event, index) => ({
+      events: (Array.isArray(settings.events) ? settings.events : []).map((event, index) => ({
         ...event,
+        active: event.active === true,
         id: event.id || this.slugify(event.title || `evento-${index + 1}`),
       })),
     };
@@ -222,13 +240,10 @@ export class HomeContentService {
   }
 
   private writeStorage(value: HomeContentSettings): void {
-    try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(settingsKey, JSON.stringify(value));
-      }
-    } catch {
-      // Local storage can fail; keep the in-memory settings active.
+    if (typeof localStorage === 'undefined') {
+      throw new Error('El almacenamiento del navegador no está disponible.');
     }
+    localStorage.setItem(settingsKey, JSON.stringify(value));
   }
 
   private slugify(value: string): string {
