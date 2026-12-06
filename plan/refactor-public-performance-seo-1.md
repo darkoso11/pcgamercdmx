@@ -90,7 +90,7 @@ local production builds provide the deterministic acceptance environment.
 |------|-------------|-----------|------|
 | TASK-017 | Add failing browser checks for root `robots.txt`, root `sitemap.xml`, canonical URL, route metadata, and JSON-LD. | | |
 | TASK-018 | Add valid `src/robots.txt` and `src/sitemap.xml`; copy both to the build root through `angular.json`. | | |
-| TASK-019 | Update `vercel.json` so root crawler files bypass the SPA rewrite, hashed assets receive immutable caching, and HTML remains revalidable. | | |
+| TASK-019 | Update `src/server.ts` so root crawler files bypass the SPA rewrite, hashed assets receive immutable caching, and HTML remains revalidable. | | |
 | TASK-020 | Remove the nonexistent favicon reference or replace it with an existing optimized icon consistently in `angular.json` and `src/index.html`. | | |
 | TASK-021 | Consolidate PostCSS configuration to one consumed file and verify identical production CSS output. | | |
 | TASK-022 | Audit font and icon stylesheet consumers; remove unused Google Material Icons and defer or self-host remaining non-critical font resources. | | |
@@ -186,7 +186,7 @@ until the deployed URL contains these changes.
 - **FILE-005**: Public home section templates containing images, links, or contrast failures.
 - **FILE-006**: `src/app/features/quotation/quotation.component.ts` and its spec.
 - **FILE-007**: `src/app/features/products/admin/products/admin-product-list/` template and spec.
-- **FILE-008**: `src/index.html`, `src/robots.txt`, `src/sitemap.xml`, `angular.json`, and `vercel.json`.
+- **FILE-008**: `src/index.html`, `src/robots.txt`, `src/sitemap.xml`, `angular.json`, and `src/server.ts`.
 - **FILE-009**: Referenced files under `src/assets/` and production delivery configuration.
 
 ## 6. Testing
