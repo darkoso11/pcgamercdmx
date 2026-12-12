@@ -129,10 +129,13 @@ export class SeoService {
       telephone: BUSINESS_INFO.phoneHref.replace('tel:', ''),
       address: {
         '@type': 'PostalAddress',
-        streetAddress: 'Insurgentes Sur 300 local 5, Colonia Roma',
-        addressLocality: 'Ciudad de Mexico',
+        streetAddress: 'Av. Insurgentes Sur 300-local 5, Roma Nte., Cuauhtémoc',
+        postalCode: '06700',
+        addressLocality: 'Ciudad de México',
+        addressRegion: 'CDMX',
         addressCountry: 'MX',
       },
+      hasMap: BUSINESS_INFO.mapDirectionsUrl,
       sameAs: [
         BUSINESS_INFO.social.facebook,
         BUSINESS_INFO.social.instagram,

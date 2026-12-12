@@ -10,8 +10,7 @@ La fuente tecnica actual vive en `src/app/shared/config/business-info.ts`.
 
 ## Tienda
 
-- Direccion corta: Insurgentes Sur 300 local 5, Roma
-- Direccion completa: Insurgentes Sur 300 local 5, Colonia Roma, Ciudad de Mexico
+- Direccion completa: Av. Insurgentes Sur 300-local 5, Roma Nte., Cuauhtémoc, 06700 Ciudad de México, CDMX
 - Telefono fijo: 55 5512 7560
 - Enlace telefono fijo: `tel:+525555127560`
 - Nota de telefono fijo: unicamente para llamadas
@@ -55,17 +54,17 @@ Hola, vengo del sitio de PC Gamer CDMX. Me interesa una cotizacion o asesoria pa
 
 ## Google Maps
 
-- Busqueda/direccion: Insurgentes Sur 300 local 5, Colonia Roma, Ciudad de Mexico
+- Busqueda/direccion: Av. Insurgentes Sur 300-local 5, Roma Nte., Cuauhtémoc, 06700 Ciudad de México, CDMX
 - URL para abrir Google Maps:
 
 ```text
-https://www.google.com/maps/search/?api=1&query=Insurgentes%20Sur%20300%20local%205%2C%20Colonia%20Roma%2C%20Ciudad%20de%20Mexico
+https://maps.app.goo.gl/xbLdDKM1KB6AeTFA7
 ```
 
 - URL para iframe embed:
 
 ```text
-https://www.google.com/maps?q=Insurgentes%20Sur%20300%20local%205%2C%20Colonia%20Roma%2C%20Ciudad%20de%20Mexico&output=embed
+https://www.google.com/maps?cid=5587447616590635904&output=embed
 ```
 
 ## Redes sociales
