@@ -7,10 +7,9 @@ export const BUSINESS_INFO = {
   whatsappUrl: 'https://wa.me/525513941449',
   email: 'contacto@pcgamercdmx.com',
   emailHref: 'mailto:contacto@pcgamercdmx.com',
-  addressShort: 'Insurgentes Sur 300 local 5, Roma',
-  addressLong: 'Insurgentes Sur 300 local 5, Colonia Roma, Ciudad de Mexico',
-  mapDirectionsUrl: 'https://www.google.com/maps/search/?api=1&query=Insurgentes%20Sur%20300%20local%205%2C%20Colonia%20Roma%2C%20Ciudad%20de%20Mexico',
-  mapEmbedUrl: 'https://www.google.com/maps?q=Insurgentes%20Sur%20300%20local%205%2C%20Colonia%20Roma%2C%20Ciudad%20de%20Mexico&output=embed',
+  addressLong: 'Av. Insurgentes Sur 300-local 5, Roma Nte., Cuauhtémoc, 06700 Ciudad de México, CDMX',
+  mapDirectionsUrl: 'https://maps.app.goo.gl/xbLdDKM1KB6AeTFA7',
+  mapEmbedUrl: 'https://www.google.com/maps?cid=5587447616590635904&output=embed',
   businessHours: [
     { day: 'Lunes - Viernes', hours: '10:30 - 19:00' },
     { day: 'Sabado', hours: '11:00 - 17:00' },

@@ -48,7 +48,7 @@ export class ContactComponent {
     },
     {
       question: 'Puedo visitar la tienda para revisar opciones?',
-      answer: `Si. Estamos en ${BUSINESS_INFO.addressShort}. Te recomendamos confirmar disponibilidad por WhatsApp antes de venir.`
+      answer: `Si. Estamos en ${BUSINESS_INFO.addressLong}. Te recomendamos confirmar disponibilidad por WhatsApp antes de venir.`
     },
     {
       question: 'El telefono fijo recibe WhatsApp?',
