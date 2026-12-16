@@ -87,3 +87,15 @@ describe('Catalog taxonomy', () => {
     expect(categories.filter(category => /teclados/i.test(category.label)).length).toBe(1);
   });
 });
+
+
+describe('Imported category labels', () => {
+  it('repairs accents while preserving imported IDs and URLs', () => {
+    const categories = buildCatalogCategories([{ id: 2, slug: 'componentes', published: true }], [
+      { id: 80, name: 'Pasta tÃ©rmica', slug: 'componentes-pasta-termica', category_id: 2, published: true },
+      { id: 81, name: 'Tarjeta grÃ¡fica', slug: 'componentes-tarjeta-grafica', category_id: 2, published: true },
+    ]);
+    expect(categories.find(item => item.slug === 'componentes-pasta-termica')?.label).toBe('Pasta térmica');
+    expect(categories.find(item => item.slug === 'componentes-tarjeta-grafica')?.label).toBe('Tarjeta gráfica');
+  });
+});

@@ -7,7 +7,7 @@
         <i class="fas mr-2" [ngClass]="isEditMode ? 'fa-edit' : 'fa-plus'"></i>
         {{ isEditMode ? 'Editar Producto' : 'Crear Nuevo Producto' }}
       </h1>
-      <p class="text-gray-400 text-sm mt-2">Completa el formulario: Tipo → Marca → Categoría → Especificaciones</p>
+      <p class="text-gray-400 text-sm mt-2">Completa el formulario: Tipo de producto → Marca → Información y especificaciones</p>
     </div>
 
     <ng-template #productFeedback let-announced="announced" let-spaced="spaced">
@@ -47,31 +47,19 @@
           Tipo de Producto
         </h2>
 
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div *ngFor="let type of productTypes">
-            <label 
-              class="flex items-center gap-3 p-4 border-2 rounded-lg cursor-pointer transition"
-              [ngClass]="form.get('productType')?.value === type.id 
-                ? 'border-cyan-400 bg-cyan-400/10' 
-                : 'border-white/20 hover:border-cyan-400/50 pc-panel'"
-            >
-              <input
-                type="radio"
-                [value]="type.id"
-                formControlName="productType"
-                class="w-4 h-4 accent-cyan-400"
-              />
-              <div class="flex-1">
-                <i [class]="'fas ' + type.icon + ' text-cyan-400 mr-2'"></i>
-                <span class="font-semibold">{{ type.name }}</span>
-              </div>
-            </label>
-          </div>
+        <label for="catalog-product-type" class="block text-sm font-semibold text-gray-300 mb-3">Tipo de producto *</label>
+        <select [disabled]="typesLoading || !!typeLoadError" id="catalog-product-type" [ngModel]="catalogType" [ngModelOptions]="{standalone: true}"
+          (ngModelChange)="selectCatalogType($event)"
+          class="w-full px-4 py-3 pc-bg-page border border-white/20 rounded text-white focus:border-cyan-400 focus:outline-none">
+          <option value="" disabled>{{ isEditMode ? 'Clasificación anterior (se conserva)' : '-- Selecciona el tipo de producto --' }}</option>
+          <option *ngFor="let type of catalogTypes" [value]="type.slug">{{ type.label }}</option>
+        </select>
+        <div class="mt-3 flex gap-4 text-cyan-300 text-sm">
+          <a [routerLink]="typesUrl" target="_blank" rel="noopener" class="underline">Crear, editar o eliminar tipos ↗</a>
+          <button type="button" (click)="cargarTipos()" class="underline">Recargar tipos</button>
         </div>
-
-        <span *ngIf="getControl('productType')?.invalid && getControl('productType')?.touched" class="text-red-400 text-sm mt-4 block">
-          <i class="fas fa-exclamation-circle mr-2"></i>Selecciona un tipo de producto
-        </span>
+        <p *ngIf="typeLoadError" role="alert">{{ typeLoadError }}</p>
+        <p class="mt-3 text-sm text-gray-400">Elige qué producto vendes. Lo ubicaremos automáticamente en el catálogo.</p>
       </div>
 
       <!-- PASO 2: MARCA -->
@@ -109,59 +97,10 @@
         </span>
       </div>
 
-      <!-- PASO 3: CATEGORÍA Y SUBCATEGORÍA -->
-      <div class="bg-gradient-to-r from-green-600/20 to-emerald-600/20 border border-green-400/30 rounded-lg p-6">
-        <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
-          <span class="flex items-center justify-center w-8 h-8 bg-green-600 rounded-full text-sm font-bold">3</span>
-          <i class="fas fa-sitemap text-green-400"></i>
-          Categoría y Subcategoría
-        </h2>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <!-- Categoría Principal -->
-          <div>
-            <label class="block text-sm font-semibold text-gray-300 mb-3">Categoría Principal *</label>
-            <select
-              formControlName="categoryId"
-              class="w-full px-4 py-2 pc-bg-page border border-white/20 rounded text-white focus:border-green-400 focus:outline-none transition"
-            >
-              <option value="">-- Selecciona una categoría --</option>
-              <option *ngFor="let categoria of categorias" [value]="categoria._id">
-                <i [class]="'fas ' + (categoria.icon || 'fa-folder')"></i> {{ categoria.name }}
-              </option>
-            </select>
-            <span *ngIf="getControl('categoryId')?.invalid && getControl('categoryId')?.touched" class="text-red-400 text-xs mt-1 block">
-              Categoría requerida
-            </span>
-          </div>
-
-          <!-- Subcategoría -->
-          <div>
-            <label class="block text-sm font-semibold text-gray-300 mb-3">Subcategoría *</label>
-            <select
-              formControlName="subcategoryId"
-              [disabled]="!selectedCategoryId"
-              class="w-full px-4 py-2 pc-bg-page border border-white/20 rounded text-white focus:border-green-400 focus:outline-none transition disabled:opacity-50"
-            >
-              <option value="">-- Selecciona una subcategoría --</option>
-              <option *ngFor="let subcategoria of subcategorias" [value]="subcategoria._id">
-                {{ subcategoria.name }}
-              </option>
-            </select>
-            <span *ngIf="getControl('subcategoryId')?.invalid && getControl('subcategoryId')?.touched" class="text-red-400 text-xs mt-1 block">
-              Subcategoría requerida
-            </span>
-            <p *ngIf="!selectedCategoryId" class="text-yellow-400 text-xs mt-1">
-              <i class="fas fa-info-circle mr-1"></i>Selecciona una categoría primero
-            </p>
-          </div>
-        </div>
-      </div>
-
       <!-- PASO 4: INFORMACIÓN BÁSICA -->
       <div class="pc-panel border border-white/10 rounded-lg p-6">
         <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
-          <span class="flex items-center justify-center w-8 h-8 bg-blue-600 rounded-full text-sm font-bold">4</span>
+          <span class="flex items-center justify-center w-8 h-8 bg-blue-600 rounded-full text-sm font-bold">3</span>
           <i class="fas fa-info-circle text-blue-400"></i>
           Información Básica
         </h2>
@@ -206,7 +145,7 @@
       <!-- PASO 5: ESPECIFICACIONES TÉCNICAS DINÁMICAS -->
       <div class="pc-panel border border-white/10 rounded-lg p-6" *ngIf="getSelectedProductType()">
         <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
-          <span class="flex items-center justify-center w-8 h-8 bg-orange-600 rounded-full text-sm font-bold">5</span>
+          <span class="flex items-center justify-center w-8 h-8 bg-orange-600 rounded-full text-sm font-bold">4</span>
           <i class="fas fa-sliders-h text-orange-400"></i>
           Especificaciones Técnicas
           <span class="text-sm font-normal text-gray-400 ml-2">({{ getSelectedProductType()?.name }})</span>
@@ -306,7 +245,7 @@
       <!-- PASO 6: PRECIOS Y PROMOCIONES -->
       <div class="bg-gradient-to-r from-red-600/20 to-pink-600/20 border border-red-400/30 rounded-lg p-6">
         <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
-          <span class="flex items-center justify-center w-8 h-8 bg-red-600 rounded-full text-sm font-bold">6</span>
+          <span class="flex items-center justify-center w-8 h-8 bg-red-600 rounded-full text-sm font-bold">5</span>
           <i class="fas fa-dollar-sign text-red-400"></i>
           Precios y Promociones
         </h2>
@@ -424,7 +363,7 @@
       <!-- PASO 7: STOCK E INVENTARIO -->
       <div class="bg-gradient-to-r from-yellow-600/20 to-amber-600/20 border border-yellow-400/30 rounded-lg p-6">
         <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
-          <span class="flex items-center justify-center w-8 h-8 bg-yellow-600 rounded-full text-sm font-bold">7</span>
+          <span class="flex items-center justify-center w-8 h-8 bg-yellow-600 rounded-full text-sm font-bold">6</span>
           <i class="fas fa-box-open text-yellow-400"></i>
           Stock e Inventario
         </h2>
@@ -477,7 +416,7 @@
       <!-- PASO 8: MEDIOS (IMÁGENES) -->
       <div class="bg-gradient-to-r from-violet-600/20 to-purple-600/20 border border-violet-400/30 rounded-lg p-6">
         <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
-          <span class="flex items-center justify-center w-8 h-8 bg-violet-600 rounded-full text-sm font-bold">8</span>
+          <span class="flex items-center justify-center w-8 h-8 bg-violet-600 rounded-full text-sm font-bold">7</span>
           <i class="fas fa-images text-violet-400"></i>
           Medios (Imágenes)
         </h2>
@@ -594,7 +533,7 @@
       <!-- PASO 9: SEO Y PUBLICACIÓN -->
       <div class="bg-gradient-to-r from-indigo-600/20 to-blue-600/20 border border-indigo-400/30 rounded-lg p-6">
         <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
-          <span class="flex items-center justify-center w-8 h-8 bg-indigo-600 rounded-full text-sm font-bold">9</span>
+          <span class="flex items-center justify-center w-8 h-8 bg-indigo-600 rounded-full text-sm font-bold">8</span>
           <i class="fas fa-cog text-indigo-400"></i>
           SEO y Publicación
         </h2>

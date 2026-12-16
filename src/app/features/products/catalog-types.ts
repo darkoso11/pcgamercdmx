@@ -25,8 +25,20 @@ export const CATALOG_TYPES = [
   { slug: 'thermal-paste', label: 'Pasta térmica', aliases: ['componentes-pasta-termica'] },
   { slug: 'network', label: 'Redes', aliases: ['componentes-redes'] },
   { slug: 'regulator', label: 'Reguladores', aliases: ['componentes-reguladores'] },
+  { slug: 'cleaning', label: 'Limpieza y aire comprimido', aliases: [] },
+  { slug: 'accessory', label: 'Otros accesorios', aliases: [] },
   { slug: 'desk', label: 'Escritorios', aliases: ['componentes-escritorios'] },
 ];
 
 export const catalogTypeForSlug = (slug: string): string | undefined =>
   CATALOG_TYPES.find(type => type.slug === slug || type.aliases.includes(slug))?.slug;
+
+
+export const PERIPHERAL_CATALOG_TYPES = new Set([
+  'monitor', 'keyboard', 'mouse', 'headset', 'speaker', 'chair', 'controller',
+  'microphone', 'camera', 'mousepad', 'capture',
+]);
+
+export function catalogTypeGroup(type: string): 'perifericos' | 'componentes' {
+  return PERIPHERAL_CATALOG_TYPES.has(type) ? 'perifericos' : 'componentes';
+}

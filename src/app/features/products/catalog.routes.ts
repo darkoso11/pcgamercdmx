@@ -1,3 +1,4 @@
+import { CatalogTypesService } from './services/catalog-types.service';
 import { inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformServer } from '@angular/common';
 import { ActivatedRouteSnapshot, RedirectCommand, Router, Routes } from '@angular/router';
@@ -15,6 +16,7 @@ export const CATALOG_ROUTES: Routes = [{
   path: '',
   loadComponent: () => import('./products.component').then(m => m.ProductsComponent),
   resolve: {
+    catalogTypeState: () => inject(CatalogTypesService).publicTypeState(),
     catalogProducts: () => inject(ProductsService).getCatalogProducts(),
     catalogCategories: () => inject(ProductsService).getCatalogCategories(isPlatformServer(inject(PLATFORM_ID))),
   },

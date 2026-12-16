@@ -1,3 +1,4 @@
+import { catalogTypeForSlug } from './catalog-types';
 import type { ProductCategory } from '../../shared/models';
 import type { CatalogCategory } from './catalog-categories';
 
@@ -18,6 +19,9 @@ export function catalogProductBrand(product: { specifications?: unknown }): stri
 }
 
 export function catalogProductType(product: { category: ProductCategory; subcategory: string }, categories: CatalogCategory[]): string | undefined {
+  if (product.subcategory.startsWith('type-')) return product.subcategory;
+  const explicitType = catalogTypeForSlug(product.subcategory);
+  if (explicitType) return explicitType;
   for (const category of categories) {
     if (!category.categories.includes(product.category)) continue;
     const type = Object.entries(category.typeValues ?? {}).find(([, values]) => values.includes(product.subcategory));
