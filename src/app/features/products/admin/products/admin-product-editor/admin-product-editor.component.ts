@@ -1,3 +1,5 @@
+import { CatalogTypesService } from '../../../services/catalog-types.service';
+import { catalogTypeForSlug, catalogTypeGroup } from '../../../catalog-types';
 import { ChangeDetectorRef, Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, ActivatedRoute, Router } from '@angular/router';
@@ -7,7 +9,7 @@ import { Subject } from 'rxjs';
 import { finalize, switchMap, takeUntil, timeout } from 'rxjs/operators';
 import { AdminHeaderComponent } from '../../../../admin/admin-header.component';
 import { adminUrl } from '../../../../admin/admin-route.config';
-import { ProductsAdminService, Product, Category, Subcategory } from '../../shared/products-admin.service';
+import { ProductsAdminService, Product, Category } from '../../shared/products-admin.service';
 import {
   getCatalogSaveErrorMessage,
   isSupportedCatalogImageFile,
@@ -45,8 +47,21 @@ export class AdminProductEditorComponent implements OnInit, OnDestroy {
 
   // Categorías y subcategorías
   categorias: Category[] = [];
-  subcategorias: Subcategory[] = [];
-  selectedCategoryId: string | null = null;
+
+  readonly typesUrl = adminUrl('products/categories');
+  catalogTypes: Array<{ slug: string; label: string }> = [];
+  typesLoading = true;
+  typeLoadError = '';
+  cargarTipos(): void {
+    this.typesLoading = true;
+    this.catalogTypes = [];
+    this.typeLoadError = '';
+    this.typeRegistry.list(true).pipe(takeUntil(this.destroy$)).subscribe({
+      next: types => { this.typesLoading = false; this.catalogTypes = types.filter(type => type.active); this.restoreCatalogType(); this.cdr.detectChanges(); },
+      error: () => { this.typesLoading = false; this.typeLoadError = 'No se pudieron cargar los tipos.'; this.cdr.detectChanges(); },
+    });
+  }
+  catalogType = '';
 
   // Tipos de productos
   productTypes: ProductType[] = [
@@ -103,7 +118,8 @@ export class AdminProductEditorComponent implements OnInit, OnDestroy {
     private productsAdminService: ProductsAdminService,
     private route: ActivatedRoute,
     private router: Router,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private typeRegistry: CatalogTypesService
   ) {
     this.initializeForm();
   }
@@ -167,6 +183,7 @@ export class AdminProductEditorComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.cargarTipos();
     this.cargarCategorias();
     this.cargarMarcas();
     
@@ -178,11 +195,7 @@ export class AdminProductEditorComponent implements OnInit, OnDestroy {
       }
     });
 
-    // Escuchar cambios en categoría para actualizar subcategorías
-    this.form.get('categoryId')?.valueChanges.pipe(takeUntil(this.destroy$)).subscribe((categoryId) => {
-      this.actualizarSubcategorias(categoryId);
-      this.form.get('subcategoryId')?.reset();
-    });
+
   }
 
   cargarCategorias(): void {
@@ -192,22 +205,13 @@ export class AdminProductEditorComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (categorias) => {
           this.categorias = categorias;
-          const currentCategoryId = this.form.get('categoryId')?.value;
-          if (currentCategoryId) {
-            this.actualizarSubcategorias(currentCategoryId);
-          }
+          this.restoreCatalogType();
           this.cdr.detectChanges();
         },
         error: () => {
           this.errorMessage = 'Error cargando categorías';
         }
       });
-  }
-
-  actualizarSubcategorias(categoryId: string): void {
-    const categoria = this.categorias.find(c => c._id === categoryId);
-    this.subcategorias = categoria?.subcategories || [];
-    this.selectedCategoryId = categoryId;
   }
 
   cargarProducto(id: string): void {
@@ -259,11 +263,9 @@ export class AdminProductEditorComponent implements OnInit, OnDestroy {
               internalNotes: product.internalNotes || ''
             }, { emitEvent: false });
 
-            // Cargar categoría y actualizar subcategorías
-            if (product.categoryId) {
-              this.actualizarSubcategorias(product.categoryId);
-            }
+
           }
+          this.restoreCatalogType();
           this.loading = false;
           this.cdr.detectChanges();
         },
@@ -273,6 +275,28 @@ export class AdminProductEditorComponent implements OnInit, OnDestroy {
           this.cdr.detectChanges();
         }
       });
+  }
+
+  selectCatalogType(type: string): void {
+    if (!this.catalogTypes.some(option => option.slug === type)) return;
+    this.catalogType = type;
+    const group = catalogTypeGroup(type);
+    const parent = this.categorias.find(category => category.slug === group);
+    this.form.patchValue({
+      productType: type,
+      categoryId: parent?._id ?? group,
+      subcategoryId: type,
+    }, { emitEvent: false });
+    this.form.markAsDirty();
+  }
+
+  private restoreCatalogType(): void {
+    const explicit = this.form.get('productType')?.value;
+    const subcategory = this.form.get('subcategoryId')?.value;
+    const parentId = this.form.get('categoryId')?.value;
+    const parent = this.categorias.find(category => category._id === parentId);
+    const legacy = parent?.subcategories.find(item => item._id === subcategory);
+    this.catalogType = this.catalogTypes.find(type => type.slug === explicit)?.slug ?? catalogTypeForSlug(explicit ?? '') ?? catalogTypeForSlug(legacy?.slug ?? subcategory ?? '') ?? '';
   }
 
   generateSlug(): void {
@@ -289,6 +313,14 @@ export class AdminProductEditorComponent implements OnInit, OnDestroy {
   }
 
   saveProduct(): void {
+    if (this.typesLoading || this.typeLoadError) {
+      this.errorMessage = 'Recarga las categorías antes de guardar el producto.';
+      return;
+    }
+    if (!this.isEditMode && !this.form.get('subcategoryId')?.value) {
+      this.errorMessage = 'Selecciona el tipo de producto antes de publicar.';
+      return;
+    }
     const wasEditMode = this.isEditMode;
     this.loading = true;
     this.successMessage = '';
@@ -344,6 +376,10 @@ export class AdminProductEditorComponent implements OnInit, OnDestroy {
   }
 
   saveDraft(): void {
+    if (this.typesLoading || this.typeLoadError) {
+      this.errorMessage = 'Recarga las categorías antes de guardar el producto.';
+      return;
+    }
     if (this.form.get('title')?.invalid || this.form.get('slug')?.invalid) {
       alert('Por favor, completa al menos el título y el slug');
       return;
@@ -474,6 +510,10 @@ export class AdminProductEditorComponent implements OnInit, OnDestroy {
 
   getSelectedProductType(): ProductType | undefined {
     const typeId = this.form.get('productType')?.value;
+    if (this.catalogTypes.some(type => type.slug === typeId)) {
+      const family = typeId === 'case' ? 'gabinete' : catalogTypeGroup(typeId) === 'perifericos' ? 'periferico' : 'componente';
+      return this.productTypes.find(type => type.id === family);
+    }
     return this.productTypes.find(t => t.id === typeId);
   }
 
@@ -494,6 +534,8 @@ export class AdminProductEditorComponent implements OnInit, OnDestroy {
   }
 
   private resolveSelectedCategorySlug(): Product['category'] {
+    const type = this.form.get('productType')?.value;
+    if (this.catalogTypes.some(option => option.slug === type)) return catalogTypeGroup(type);
     const categoryId = this.form.get('categoryId')?.value;
     const category = this.categorias.find((item) => item._id === categoryId);
     const slug = category?.slug || categoryId;

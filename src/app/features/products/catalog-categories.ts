@@ -39,7 +39,7 @@ export const CATALOG_CATEGORIES: CatalogCategory[] = [
 export const catalogCategoryPath = (category: CatalogCategory): string =>
   `productos/${category.group}/${category.slug}`;
 
-const displayName = (value: string): string => value.replace(/&amp;/g, '&').trim();
+const displayName = (value: string): string => value.replace(/&amp;/g, '&').replace(/Ã¡/g, 'á').replace(/Ã©/g, 'é').replace(/Ã­/g, 'í').replace(/Ã³/g, 'ó').replace(/Ãº/g, 'ú').replace(/Ã±/g, 'ñ').trim();
 
 export function buildCatalogCategories(parents: DirectusCategoryRecord[], records: DirectusSubcategoryRecord[], brands: CatalogBrand[] = DEFAULT_BRANDS): CatalogCategory[] {
   const result = CATALOG_CATEGORIES.map(category => ({ ...category, values: [category.slug], aliases: [category.slug],

@@ -1,7 +1,7 @@
 <div class="catalog" data-catalog>
   <header class="catalog-header">
     <p class="eyebrow">CATÁLOGO PC GAMER CDMX</p>
-    <h1>Periféricos y hardware para tu setup</h1>
+    <h1>Productos para tu setup</h1>
     <p class="intro">Explora productos para armar, actualizar y completar tu PC.</p>
   </header>
 
@@ -24,12 +24,16 @@
       </select>
     </label>
     <label><span id="catalog-type-label">Tipo de producto</span>
-      <select aria-labelledby="catalog-type-label" [ngModel]="type" (ngModelChange)="updateQuery({ type: $event || null })">
+      <select [disabled]="typeLoadError || typesLoading" aria-labelledby="catalog-type-label" [ngModel]="selectedType" (ngModelChange)="selectType($event)">
         <option value="">Todos los tipos</option>
-        <option *ngIf="unknownType" [value]="type">{{ type }}</option>
         <option *ngFor="let option of types" [value]="option.slug">{{ option.label }}</option>
       </select>
     </label>
+  </div>
+
+  <div *ngIf="typeLoadError" role="alert" class="mb-4">
+    No se pudieron cargar las categorías.
+    <button type="button" (click)="reloadTypes()" [disabled]="typesLoading">Reintentar categorías</button>
   </div>
 
   <div id="catalog-filters" [hidden]="!filtersOpen" class="filter-panel" (keydown.escape)="closeFilters()">
@@ -40,28 +44,13 @@
       <input type="number" min="0" [ngModel]="maxPrice" (change)="updateQuery({ max: $any($event.target).value || null })" />
     </label>
     <label class="stock-filter"><input type="checkbox" [ngModel]="inStock" (ngModelChange)="updateQuery({ stock: $event ? '1' : null })" /> Solo disponibles</label>
-    <p>Los filtros se conservan al cambiar de categoría.</p>
+    <p>Los filtros se conservan al cambiar de tipo de producto.</p>
   </div>
 
-  <nav #categoryChips class="category-chips" aria-label="Categorías de productos">
-    <a routerLink="/productos" [queryParams]="{ page: null }" queryParamsHandling="merge"
-      [attr.aria-current]="!group ? 'page' : null"><span *ngIf="!group" aria-hidden="true">✓ </span>Todos</a>
-    <a *ngFor="let option of categories" [routerLink]="'/' + categoryPath(option)"
-      [queryParams]="{ page: null }" queryParamsHandling="merge"
-      [attr.aria-current]="category === option ? 'page' : null">
-      <span *ngIf="category === option" aria-hidden="true">✓ </span>{{ option.label }}
-    </a>
-  </nav>
   <nav class="group-chips" aria-label="Agrupaciones de productos">
-    <span>Explorar por grupo</span>
-    <a routerLink="/productos/perifericos" [queryParams]="{ page: null }" queryParamsHandling="merge"
-      [attr.aria-current]="group === 'perifericos' && !category ? 'page' : null">
-      <span *ngIf="group === 'perifericos' && !category" aria-hidden="true">✓ </span>Periféricos
-    </a>
-    <a routerLink="/productos/hardware-accesorios" [queryParams]="{ page: null }" queryParamsHandling="merge"
-      [attr.aria-current]="group === 'hardware-accesorios' && !category ? 'page' : null">
-      <span *ngIf="group === 'hardware-accesorios' && !category" aria-hidden="true">✓ </span>Hardware y accesorios
-    </a>
+    <span>Explorar productos</span>
+    <a routerLink="/productos" [queryParams]="{ page: null, section: null }" queryParamsHandling="merge">Todos</a>
+    <a routerLink="/productos" [queryParams]="{ section: 'supplies' }" [attr.aria-current]="supplies ? 'page' : null">Cables, adaptadores y limpieza</a>
   </nav>
 
   <section class="results" aria-labelledby="catalog-heading">
@@ -94,7 +83,7 @@
     </section>
     <div *ngIf="!filteredItems.length" class="empty-state">
       <h3>No hay productos con esos filtros</h3>
-      <p>Prueba otra búsqueda o limpia los filtros. Se conservará la categoría seleccionada.</p>
+      <p>Prueba otra búsqueda o limpia los filtros. Se conservará la selección actual.</p>
       <a *ngIf="!hasFilters" routerLink="/productos">Ver todos los productos</a>
     </div>
     <div *ngIf="hiddenCount" class="load-more"><button type="button" (click)="showMore()">Mostrar más (quedan {{ hiddenCount }})</button></div>

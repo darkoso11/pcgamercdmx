@@ -12,9 +12,11 @@ test('catalog navigation, URL state, history and detail preserve the document', 
   await expect(page.locator('app-catalog button.search-button')).not.toHaveAttribute('jsaction', /.+/);
   await expect(page.getByText('Cargando productos…', { exact: true })).toHaveCount(0);
   await page.evaluate(() => (window as any).__catalogDocument = 'same');
-  await page.getByRole('navigation', { name: 'Categorías de productos', exact: true }).getByRole('link', { name: 'Teclados' }).click();
-  await expect(page).toHaveURL(/\/productos\/perifericos\/keyboard$/);
-  await expect(page.locator('[aria-current="page"]')).toContainText('Teclados');
+  const unfilteredCount = await page.locator('[data-catalog] article').count();
+  await expect(page.getByRole('combobox', { name: 'Tipo de producto' })).not.toHaveAttribute('jsaction', /.+/);
+  await page.getByRole('combobox', { name: 'Tipo de producto' }).selectOption('keyboard');
+  await expect(page).toHaveURL(/\/productos\?type=keyboard$/);
+  await expect(page.getByRole('combobox', { name: 'Tipo de producto' }).locator('option:checked')).toContainText('Teclados');
   const count = await page.locator('[data-catalog] article').count();
   expect(count).toBeGreaterThan(0);
   await page.getByRole('searchbox', { name: 'Buscar productos' }).fill('zzznothingmatches');
@@ -26,11 +28,11 @@ test('catalog navigation, URL state, history and detail preserve the document', 
   await expect(page.getByRole('heading', { name: 'No hay productos con esos filtros' })).toBeVisible();
   await page.evaluate(() => (window as any).__catalogDocument = 'same');
   await page.getByRole('button', { name: 'Limpiar filtros y búsqueda' }).click();
-  await expect(page.locator('[data-catalog] article')).toHaveCount(count);
+  await expect(page.locator('[data-catalog] article')).toHaveCount(unfilteredCount);
   await page.goBack();
   await expect(page.getByRole('searchbox')).toHaveValue('zzznothingmatches');
   await page.goForward();
-  await expect(page.locator('[data-catalog] article')).toHaveCount(count);
+  await expect(page.locator('[data-catalog] article')).toHaveCount(unfilteredCount);
   expect(await page.evaluate(() => (window as any).__catalogDocument)).toBe('same');
   const detail = page.locator('[data-catalog] article a').first();
   const href = await detail.getAttribute('href');
@@ -63,7 +65,7 @@ test('filters combine, preserve the category and support keyboard closing', asyn
   await expect(page).toHaveURL(/\/productos\/perifericos\/keyboard\/?$/);
   await expect(page.locator('[data-catalog] article').first()).toBeVisible();
   await page.reload();
-  await expect(page.locator('[aria-current="page"]')).toContainText('Teclados');
+  await expect(page.getByRole('combobox', { name: 'Tipo de producto' }).locator('option:checked')).toContainText('Teclados');
 });
 
 for (const width of [360, 768, 1440]) {
@@ -72,7 +74,7 @@ for (const width of [360, 768, 1440]) {
     await page.goto('/productos/hardware-accesorios/ram');
     await expect(page.locator('[data-catalog] article').first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    const active = page.locator('[aria-current="page"]');
+    const active = page.getByRole('combobox', { name: 'Tipo de producto' });
     await expect(active).toBeInViewport({ ratio: 1 });
     const box = await active.boundingBox();
     expect(box!.x).toBeGreaterThanOrEqual(0);
@@ -103,8 +105,8 @@ test('CMS aliases retain grouped products and canonical metadata', async ({ page
   expect(html).toContain('href="https://pcgamercdmx.com/productos/perifericos/keyboard"');
   expect(html).toContain('<article');
   await page.goto('/productos/perifericos/perifericos-teclados');
-  await expect(page.locator('[aria-current="page"]')).toContainText('Teclados');
-  await expect(page.locator('.category-chips').getByRole('link', { name: 'Teclados', exact: true })).toHaveCount(1);
+  await expect(page.getByRole('combobox', { name: 'Tipo de producto' }).locator('option:checked')).toContainText('Teclados');
+  await expect(page.getByRole('combobox', { name: 'Tipo de producto' }).locator('option[value="keyboard"]')).toHaveCount(1);
   await expect(page.locator('[data-catalog] article').first()).toBeVisible();
   const cmsResponse = await request.get('/productos/perifericos/perifericos-capturadora/');
   expect(await cmsResponse.text()).toContain('<title>Capturadora | PC Gamer CDMX</title>');
@@ -135,9 +137,9 @@ test('brand and product type combine and survive reload and history', async ({ p
 test('manufacturers stay in the brand filter and legacy category links return to the catalog', async ({ page }) => {
   await page.goto('/productos/hardware-accesorios');
   await expect(page.locator('[data-catalog] article').first()).toBeVisible();
-  const categories = page.locator('.category-chips');
+  const types = page.getByRole('combobox', { name: 'Tipo de producto' });
   for (const brand of ['AMD', 'ASUS', 'MSI', 'Gigabyte']) {
-    await expect(categories.getByRole('link', { name: new RegExp(`^${brand}$`, 'i') })).toHaveCount(0);
+    await expect(types.getByRole('option', { name: new RegExp(`^${brand}$`, 'i') })).toHaveCount(0);
   }
   await expect(page.getByLabel('Marca', { exact: true }).locator('option[value="Gigabyte"]')).toHaveCount(1);
   await page.goto('/productos/hardware-accesorios/componentes-gigabyte-tarjeta-madre?brand=gigabyte&type=motherboard');
@@ -145,4 +147,18 @@ test('manufacturers stay in the brand filter and legacy category links return to
   await expect(page.getByLabel('Marca', { exact: true })).toHaveValue('Gigabyte');
   await expect(page.getByLabel('Tipo de producto', { exact: true })).toHaveValue('motherboard');
   await expect(page.locator('[data-catalog] article').first()).toBeVisible();
+});
+
+
+test('product types have one clean label without legacy group suffixes', async ({ page }) => {
+  await page.goto('/productos');
+  const select = page.getByRole('combobox', { name: 'Tipo de producto' });
+  await expect(select).toBeVisible();
+  const labels = await select.locator('option').allTextContents();
+  expect(labels.some(label => /Hardware y accesorios|—|Periféricos/.test(label))).toBe(false);
+  expect(labels.filter(label => /tarjetas? gr[aá]ficas?/i.test(label))).toEqual(['Tarjetas gráficas']);
+  expect(new Set(labels).size).toBe(labels.length);
+  await expect(select).not.toHaveAttribute('jsaction', /.+/);
+  await select.selectOption('gpu');
+  await expect(page).toHaveURL(/type=gpu/);
 });
