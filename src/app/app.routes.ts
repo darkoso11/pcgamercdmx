@@ -267,8 +267,8 @@ export const routes: Routes = [
   },
   {
     path: adminRoute('products/categories'),
-    loadComponent: () => import('./features/products/admin/categories/admin-category-hierarchy-manager/admin-category-hierarchy-manager.component').then(m => m.AdminCategoryHierarchyManagerComponent),
-    title: 'Categorías | Admin',
+    loadComponent: () => import('./features/products/admin/types/admin-product-types.component').then(m => m.AdminProductTypesComponent),
+    title: 'Tipos de producto | Admin',
     data: { catalogDomain: 'products' },
     canActivate: [AuthGuard]
   },

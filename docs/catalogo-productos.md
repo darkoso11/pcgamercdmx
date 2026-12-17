@@ -215,3 +215,77 @@ tipos por ID y eliminación de acoplamiento entre sort y canonical. Las pruebas
 de navegador detectaron la necesidad de identificar explícitamente los selectores
 mediante sus etiquetas visibles; quedó corregida con aria-labelledby. El estado
 editorial del CSV es la limitación pendiente, no una asignación automática aprobada.
+
+
+## Acomodo de categorías — 14 de diciembre de 2026
+
+Las categorías se consultan desde «Tipo de producto»; se retiró la fila de
+etiquetas. Las categorías importadas conservan sus rutas y relaciones por ID.
+Se reparan acentos mal codificados para su presentación pública.
+
+El home muestra únicamente periféricos reconocidos. La clasificación visual
+revisa primero cables, adaptadores, hubs y consumibles para no presentar, por
+ejemplo, un adaptador para audífonos como audífonos. Los productos desconocidos
+ya no se convierten en mouse. Esta clasificación no modifica datos del CMS.
+El catálogo ordena primero los periféricos principales y deja los consumibles
+al final; «Cables, adaptadores y limpieza» abre una selección específica mediante
+`/productos?section=supplies`, disponible desde cualquier agrupación.
+
+Validación: compilación de desarrollo y 13 pruebas unitarias aprobadas.
+
+
+### Alta de productos por tipo concreto
+
+El editor de productos usa un único selector «Tipo de producto» (procesadores,
+RAM, tarjetas madre, pasta térmica, periféricos, cables, adaptadores y limpieza).
+Al seleccionar, asigna automáticamente el grupo y guarda el slug del tipo como
+subcategoría y como `specifications.admin.productType`. No requiere crear
+registros de taxonomía en el CMS para dar de alta productos de estos tipos.
+Las clasificaciones importadas se muestran cuando se puede resolver su slug;
+si no, se conservan hasta que el usuario seleccione un tipo nuevo.
+El catálogo reconoce los tipos explícitos y el home conserva la exclusión de
+cables, adaptadores y consumibles, incluso cuando el título solo indica el modelo.
+
+Validación del nuevo editor: compilación de desarrollo, 32 pruebas unitarias y 7 pruebas de navegador aprobadas. El guardado se comprobó con respuestas simuladas del CMS, sin crear ni modificar productos reales.
+
+
+### Gestión compartida de tipos de producto
+
+`/control-pcg-cdmx-2026/products/categories` ahora administra tipos planos:
+crear, renombrar y eliminar del selector. El editor incluye un acceso y un botón
+para recargar los tipos. El selector público usa el mismo registro y ya no mezcla
+subcategorías antiguas ni muestra sufijos de agrupación.
+
+Se provisionó `pc_product_types` en el CMS de pruebas mediante
+`node tools/configure-product-types.mjs --write`, con 28 tipos iniciales y lectura
+pública limitada a id, slug, label y active. Sin escritura pública ni cambios en
+productos. El script es aditivo e idempotente y no reactiva tipos eliminados.
+La eliminación es lógica; se rechaza si el tipo tiene productos asignados,
+incluidos borradores. Renombrar conserva el slug. Los tipos personalizados se
+almacenan con prefijo `type-`, se pueden asignar y filtrar, y no se promocionan
+automáticamente en el home.
+
+Se conservan las referencias internas a categorías de almacenamiento y las URLs
+antiguas para compatibilidad, así como la selección de periféricos del home.
+No se presentan esas agrupaciones en el selector público ni en el editor.
+Las herramientas históricas de ensambles mantienen su propia clasificación.
+
+Validación: compilación de desarrollo, 32 pruebas unitarias y 11 pruebas de
+navegador, incluyendo crear/renombrar/eliminar tipos con CMS simulado, bloqueo de
+eliminación con productos pausados, accesibilidad y selector sin duplicados.
+
+
+### Categorías administradas sin lista de respaldo
+
+Los selectores públicos y del editor consultan exclusivamente `pc_product_types`.
+Una lista vacía permanece vacía; si falla la carga se muestra un error y se puede
+reintentar. El editor limpia opciones anteriores y bloquea el guardado hasta
+recuperar la lista. Las tablas de equivalencias antiguas solo interpretan productos
+existentes y conservan las reglas del home; no generan opciones de los selectores.
+Se retiraron los estilos y las referencias a la antigua fila de chips.
+
+Las categorías nuevas reciben un identificador `type-<UUID>` independiente del
+nombre. Renombrar conserva su identidad y permite crear otra categoría con el
+nombre anterior. Se siguen rechazando nombres activos equivalentes. El script de
+configuración ahora prepara únicamente el esquema y su lectura pública; no añade
+categorías predeterminadas. Las categorías ya almacenadas permanecen editables.
