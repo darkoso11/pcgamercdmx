@@ -1,3 +1,4 @@
+import { createHomeCms } from './services/home-cms.spec';
 import { ChangeDetectorRef } from '@angular/core';
 import { of, Subject, throwError } from 'rxjs';
 import { AdminHomeContentComponent } from './admin-home-content.component';
@@ -12,7 +13,7 @@ describe('Home banner file selection', () => {
 
   beforeEach(() => {
     localStorage.clear();
-    service = new HomeContentService();
+    service = new HomeContentService(createHomeCms());
     api = jasmine.createSpyObj('DirectusApiService', ['uploadFile', 'assetUrl']);
     api.uploadFile.and.returnValue(of({ data: { id: 'media' } } as any));
     api.assetUrl.and.returnValue('https://cms.example/assets/media');
@@ -95,5 +96,24 @@ describe('Home banner file selection', () => {
     pending.next({ data: { id: 'media' } });
     pending.complete();
     await upload;
+  });
+
+  it('toggles each banner independently even with matching titles', async () => {
+    for (const src of ['one.png', 'two.png']) {
+      component.bannerEditor.title = 'Promo';
+      component.bannerEditor.imageUrl = src;
+      await component.saveBanner();
+    }
+    component.heroBannerEditor.src = 'top.png';
+    await component.saveHeroBanner();
+    const first = component.settings.banners[0];
+    component.editBanner(first);
+    component.toggleBanner('banners', first.id);
+    expect(component.bannerEditor.active).toBeFalse();
+    expect(component.settings.banners.map(b => b.active)).toEqual([false, true]);
+    component.toggleBanner('heroBanners', component.settings.heroBanners[0].id);
+    component.toggleBanner('banners', first.id);
+    expect(component.settings.heroBanners[0].active).toBeFalse();
+    expect(component.settings.banners.map(b => b.active)).toEqual([true, true]);
   });
 });

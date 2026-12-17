@@ -1,3 +1,4 @@
+import { createHomeCms } from './services/home-cms.spec';
 import { ChangeDetectorRef } from '@angular/core';
 import { of, throwError } from 'rxjs';
 import { AdminHomeContentComponent } from './admin-home-content.component';
@@ -12,7 +13,7 @@ describe('Optional event image', () => {
     api = jasmine.createSpyObj('api', ['uploadFile', 'assetUrl']);
     api.uploadFile.and.returnValue(of({ data: { id: 'image' } }));
     api.assetUrl.and.returnValue('https://cms.example/assets/image');
-    component = new AdminHomeContentComponent(new HomeContentService(), jasmine.createSpyObj<ChangeDetectorRef>('cdr', ['detectChanges']), api);
+    component = new AdminHomeContentComponent(new HomeContentService(createHomeCms()), jasmine.createSpyObj<ChangeDetectorRef>('cdr', ['detectChanges']), api);
     component.ngOnInit();
     component.eventEditor.title = 'Evento'; component.eventEditor.day = '12';
   });

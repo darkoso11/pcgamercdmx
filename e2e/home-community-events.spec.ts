@@ -60,7 +60,7 @@ for (const width of [1280, 390]) {
     await page.evaluate(() => localStorage.setItem('pcgamer.home.content', JSON.stringify({
       showUpcomingEvents: true,
       events: [
-        { id: 'image', day: '12', month: 'DIC', title: 'Evento con imagen', description: 'Gaming y comunidad', imageUrl: '/assets/img/gabinetes/HBJNKHGNM.png', link: '/contacto', ctaText: 'Información', active: true },
+        { id: 'image', day: '12', month: 'DIC', title: 'Evento con imagen', description: 'Gaming y comunidad', imageUrl: '/favicon.ico', link: '/contacto', ctaText: 'Información', active: true },
         { id: 'plain', day: '15', month: 'DIC', title: 'Evento sin imagen', description: 'Una nueva reunión', link: '/contacto', ctaText: '', active: true },
       ],
     })));
