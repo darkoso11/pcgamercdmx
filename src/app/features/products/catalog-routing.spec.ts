@@ -1,3 +1,5 @@
+import { CatalogTypesService } from './services/catalog-types.service';
+import { CATALOG_TYPES } from './catalog-types';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -8,7 +10,7 @@ import { firstValueFrom, of } from 'rxjs';
 
 describe('Public catalog navigation', () => {
   beforeEach(() => TestBed.configureTestingModule({
-    providers: [provideRouter(routes), { provide: DirectusApiService, useValue: { isEnabled: () => false } }],
+    providers: [provideRouter(routes), { provide: CatalogTypesService, useValue: { publicTypeState: () => of({ types: CATALOG_TYPES, error: false }) } }, { provide: DirectusApiService, useValue: { isEnabled: () => false } }],
   }));
 
   it('opens Todos without redirecting and includes hardware and peripherals', async () => {
@@ -25,7 +27,7 @@ describe('Public catalog navigation', () => {
     expect(harness.routeNativeElement!.querySelector('input')?.value).toBe('Corsair');
     expect(harness.routeNativeElement!.textContent).toContain('Corsair K95');
     expect(harness.routeNativeElement!.textContent).not.toContain('Logitech G Pro X');
-    expect(harness.routeNativeElement!.querySelector('[aria-current="page"]')?.textContent).toContain('Teclados');
+    expect(harness.routeNativeElement!.querySelector('select[aria-labelledby="catalog-type-label"] option:checked')?.textContent).toContain('Teclados');
   });
 
   it('combines price and brand filters from the URL', async () => {
@@ -68,10 +70,12 @@ describe('Public catalog navigation', () => {
     spyOn(service, 'getCatalogProducts').and.returnValue(of(products));
     const harness = await RouterTestingHarness.create('/productos?q=Keyboard&page=2');
     expect(harness.routeNativeElement!.querySelectorAll('article').length).toBe(48);
-    harness.routeNativeElement!.querySelector<HTMLAnchorElement>('a[href*="perifericos/keyboard"]')!.click();
+    const select = harness.routeNativeElement!.querySelector<HTMLSelectElement>('select[aria-labelledby="catalog-type-label"]')!;
+    select.value = 'keyboard';
+    select.dispatchEvent(new Event('change'));
     await harness.fixture.whenStable();
     harness.detectChanges();
-    expect(TestBed.inject(Router).url).toBe('/productos/perifericos/keyboard?q=Keyboard');
+    expect(TestBed.inject(Router).url).toBe('/productos?q=Keyboard&type=keyboard');
     expect(harness.routeNativeElement!.querySelectorAll('article').length).toBe(24);
   });
 
@@ -85,7 +89,7 @@ describe('Public catalog navigation', () => {
     expect(harness.routeNativeElement!.querySelector('a[href$="/keyboard"]')).toBeNull();
     await harness.navigateByUrl('/productos/perifericos/keyboard');
     expect(harness.routeNativeElement!.querySelectorAll('article').length).toBe(0);
-    expect(harness.routeNativeElement!.querySelector('[aria-current="page"]')?.textContent).toContain('Teclados');
+    expect(harness.routeNativeElement!.querySelector('select[aria-labelledby="catalog-type-label"] option:checked')?.textContent).toContain('Teclados');
   });
 
   it('joins published CMS IDs with legacy types and consolidates equivalent category names', async () => {
@@ -105,7 +109,7 @@ describe('Public catalog navigation', () => {
     ]));
     const harness = await RouterTestingHarness.create('/productos/perifericos/keyboard');
     expect(harness.routeNativeElement!.querySelectorAll('article').length).toBe(3);
-    expect(Array.from(harness.routeNativeElement!.querySelectorAll('.category-chips a')).filter(node => /teclados/i.test(node.textContent!)).length).toBe(1);
+    expect(Array.from(harness.routeNativeElement!.querySelectorAll('select[aria-labelledby="catalog-type-label"] option')).filter(node => /teclados/i.test(node.textContent!)).length).toBe(1);
     await harness.navigateByUrl('/productos/perifericos/perifericos-teclados');
     expect(harness.routeNativeElement!.querySelectorAll('article').length).toBe(3);
     let snapshot = TestBed.inject(Router).routerState.snapshot.root;

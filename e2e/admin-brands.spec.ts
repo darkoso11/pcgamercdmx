@@ -1,3 +1,4 @@
+import { CATALOG_TYPES } from '../src/app/features/products/catalog-types';
 import { expect, test, Page } from '@playwright/test';
 
 const admin = '/control-pcg-cdmx-2026';
@@ -10,6 +11,7 @@ async function setupBrands(page: Page) {
     const path = new URL(route.request().url()).pathname;
     const method = route.request().method();
     let data: unknown = [];
+    if (path === '/items/pc_product_types') data = CATALOG_TYPES.map((type, index) => ({ id: String(index + 1), ...type, active: true }));
     if (path === '/users/me') data = { id: 'test-editor' };
     if (path === '/items/pc_brands' && method === 'GET') data = brands;
     if (path.startsWith('/items/pc_brands') && ['POST', 'PATCH'].includes(method)) {
@@ -68,8 +70,9 @@ test('creates and edits shared brands without leaking manufacturers into taxonom
   await page.goto(`${admin}/products/product-1/edit`);
   await expect(page.getByLabel('Marca', { exact: true })).toHaveValue('ASUS Actualizada');
   await expect(page.getByLabel('Marca', { exact: true }).locator('option')).toContainText(['Selecciona', 'ASUS Actualizada', 'Marca Nueva']);
-  const subcategories = page.locator('select[formcontrolname="subcategoryId"]');
-  await expect(subcategories.locator('option')).toHaveText(['-- Selecciona una subcategoría --', 'Procesadores']);
+  const productType = page.getByLabel('Tipo de producto', { exact: false });
+  await expect(productType).toHaveValue('cpu');
+  await expect(productType.locator('option')).not.toContainText(['Marca Nueva', 'ASUS']);
   await page.getByLabel('Marca', { exact: true }).selectOption('Marca Nueva');
   for (const name of ['Guardar Privado', 'Guardar Producto']) {
     const button = page.getByRole('button', { name: new RegExp(name) });
@@ -111,4 +114,22 @@ test('brand manager fits a narrow mobile viewport', async ({ page }) => {
   await page.goto(`${admin}/brands`);
   await expect(page.getByRole('button', { name: 'Editar ASUS', exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+
+test('selects a concrete product type and persists the public classification', async ({ page }) => {
+  const { writes } = await setupBrands(page);
+  await page.goto(`${admin}/products/product-1/edit`);
+  const type = page.getByLabel('Tipo de producto', { exact: false });
+  await expect(type).toHaveValue('cpu');
+  await expect(page.locator('select[formcontrolname="categoryId"]')).toHaveCount(0);
+  await expect(page.locator('select[formcontrolname="subcategoryId"]')).toHaveCount(0);
+  await type.selectOption('thermal-paste');
+  await page.getByRole('button', { name: /Guardar Producto/ }).first().click();
+  await expect.poll(() => writes.some(write => write.path.endsWith('product-1'))).toBe(true);
+  const saved = writes.find(write => write.path.endsWith('product-1'))!.payload;
+  expect(saved.category).toBe('component');
+  expect(saved.subcategory).toBe('thermal-paste');
+  expect(saved.specifications.admin.productType).toBe('thermal-paste');
+  await expect(page.locator('[data-editor-feedback-announcer="true"]')).toContainText('actualizado');
 });

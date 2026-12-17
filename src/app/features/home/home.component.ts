@@ -1,3 +1,4 @@
+import { peripheralPresentationType } from '../products/catalog-presentation';
 import {
   Component,
   OnInit,
@@ -197,14 +198,15 @@ export class HomeComponent implements OnInit, OnDestroy {
         const assemblyItems = this.orderSliderItems(assemblies)
           .slice(0, 12)
           .map((product, index) => this.toPackageSliderItem(product, index));
-        const peripheralItems = this.orderSliderItems(peripherals)
+        const peripheralItems = this.orderSliderItems(peripherals).filter(product => {
+          const type = peripheralPresentationType(product);
+          return !!type && type !== 'supplies';
+        })
           .slice(0, 18)
           .map((product, index) => this.toPeripheralSliderItem(product, index));
 
         this.carruselProducts = assemblyItems;
-        if (peripheralItems.length) {
-          this.peripherals = peripheralItems;
-        }
+        this.peripherals = peripheralItems;
         this.cdr.detectChanges();
       },
       error: () => {
@@ -325,17 +327,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   private toHomePeripheralCategory(product: PeripheralProduct): string {
-    const type = (product as PeripheralProduct & { peripheralType?: string }).peripheralType;
-    const subcategory = product.subcategory?.toLowerCase() ?? '';
-    const title = product.title.toLowerCase();
-    const text = `${type ?? ''} ${subcategory} ${title}`;
-
-    if (text.includes('tecl') || text.includes('keyboard')) return 'keyboard';
-    if (text.includes('headset') || text.includes('auricular') || text.includes('audifono')) return 'headset';
-    if (text.includes('monitor')) return 'monitor';
-    if (text.includes('silla') || text.includes('chair')) return 'chair';
-    if (text.includes('control') || text.includes('mando') || text.includes('gamepad')) return 'gamepad';
-    return 'mouse';
+    return peripheralPresentationType(product);
   }
 
   private toDiscountPercent(originalPrice: number, price: number): number | undefined {

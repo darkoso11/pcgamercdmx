@@ -10,7 +10,7 @@ h1 { font-size: clamp(1.65rem, 3vw, 2.6rem); font-weight: 700; line-height: 1.22
 .catalog-facets label { display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
 input:not([type=checkbox]), select { width: 100%; min-width: 0; min-height: 44px; padding: 10px 14px; color: var(--pc-text-primary); background: var(--pc-surface-field); border: 1px solid var(--pc-control-border); border-radius: 10px; font: inherit; }
 input::placeholder { color: var(--pc-text-subtle); }
-button, .category-chips a, .group-chips a, .empty-state a { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 10px 16px; border: 1px solid var(--pc-border-strong); border-radius: 10px; font-size: 12px; cursor: pointer; transition: background-color .15s, border-color .15s; }
+button, .group-chips a, .empty-state a { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 10px 16px; border: 1px solid var(--pc-border-strong); border-radius: 10px; font-size: 12px; cursor: pointer; transition: background-color .15s, border-color .15s; }
 button:hover, nav a:hover { background: var(--pc-accent-cyan-soft); border-color: var(--pc-border-cyan); }
 button.search-button { color: var(--pc-bg-base); background: var(--pc-accent-cyan); font-weight: 700; }
 :is(a, button, input, select):focus-visible { outline: 2px solid var(--pc-accent-cyan); outline-offset: 4px; }
@@ -20,8 +20,6 @@ button.search-button { color: var(--pc-bg-base); background: var(--pc-accent-cya
 .filter-panel .stock-filter { flex-direction: row; align-items: center; min-height: 44px; }
 input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--pc-accent-cyan); }
 .filter-panel p { grid-column: 1 / -1; color: var(--pc-text-muted); }
-.category-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 5px; margin: -5px; }
-.category-chips a { white-space: nowrap; border-radius: 999px; }
 nav a[aria-current=page] { color: var(--pc-accent-cyan); border-color: var(--pc-accent-cyan); background: var(--pc-accent-cyan-soft); font-weight: 700; }
 .group-chips { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .group-chips > span { color: var(--pc-text-subtle); font-size: 11px; margin-right: 6px; }
@@ -43,7 +41,6 @@ h2 { font-size: 20px; font-weight: 700; }
   .catalog { padding: 94px 20px 36px; }
   .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .filter-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .category-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding: 6px 5px 12px; }
 }
 @media (max-width: 520px) {
   .catalog-facets { grid-template-columns: 1fr; }
