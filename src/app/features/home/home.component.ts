@@ -161,10 +161,10 @@ export class HomeComponent implements OnInit, OnDestroy {
 
     // Encapsulamos las operaciones del navegador para evitar problemas con SSR
     if (typeof window !== 'undefined') {
+      this.loadHomeContent();
       this.deferredContentTimer = setTimeout(() => {
         this.loadHomeSliderProducts();
         this.loadFeaturedCollaborators();
-        this.loadHomeContent();
         this.loadLatestPosts();
       }, 3500);
       this.typingTimer = setTimeout(() => {

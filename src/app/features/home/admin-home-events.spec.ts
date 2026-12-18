@@ -1,3 +1,4 @@
+import { createHomeCms } from './services/home-cms.spec';
 import { ChangeDetectorRef } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AdminHomeContentComponent } from './admin-home-content.component';
@@ -8,7 +9,7 @@ describe('Admin event activation', () => {
   let component: AdminHomeContentComponent;
   beforeEach(() => {
     localStorage.removeItem('pcgamer.home.content');
-    component = new AdminHomeContentComponent(new HomeContentService(), jasmine.createSpyObj<ChangeDetectorRef>('cdr', ['detectChanges']), jasmine.createSpyObj<DirectusApiService>('api', ['uploadFile']));
+    component = new AdminHomeContentComponent(new HomeContentService(createHomeCms()), jasmine.createSpyObj<ChangeDetectorRef>('cdr', ['detectChanges']), jasmine.createSpyObj<DirectusApiService>('api', ['uploadFile']));
     component.ngOnInit();
   });
   afterEach(() => { component.ngOnDestroy(); localStorage.removeItem('pcgamer.home.content'); });
@@ -19,19 +20,19 @@ describe('Admin event activation', () => {
     component.eventEditor = { id: 'meeting', day: '12', month: 'DIC', title: 'Encuentro', description: '', link: '/contacto', ctaText: 'Ver', active: true };
     component.saveEvent();
     component.toggleUpcomingEvents();
-    expect((await firstValueFrom(new HomeContentService().getActiveEvents())).length).toBe(1);
+    expect((await firstValueFrom(new HomeContentService(createHomeCms()).getActiveEvents())).length).toBe(1);
     component.editEvent(component.settings.events[0]);
     component.eventEditor.active = false;
     component.saveEvent();
     component.saveSettings();
-    expect(await firstValueFrom(new HomeContentService().getActiveEvents())).toEqual([]);
+    expect(await firstValueFrom(new HomeContentService(createHomeCms()).getActiveEvents())).toEqual([]);
     component.editEvent(component.settings.events[0]);
     component.eventEditor.active = true;
     component.saveEvent();
     component.toggleUpcomingEvents();
-    expect(await firstValueFrom(new HomeContentService().getActiveEvents())).toEqual([]);
+    expect(await firstValueFrom(new HomeContentService(createHomeCms()).getActiveEvents())).toEqual([]);
     component.toggleUpcomingEvents();
-    expect((await firstValueFrom(new HomeContentService().getActiveEvents())).length).toBe(1);
+    expect((await firstValueFrom(new HomeContentService(createHomeCms()).getActiveEvents())).length).toBe(1);
   });
   it('shows save errors and preserves an unsaved event for retry', () => {
     component.eventEditor = { id: 'retry', day: '12', month: 'DIC', title: 'Encuentro', description: '', link: '/contacto', ctaText: 'Ver', active: true };
