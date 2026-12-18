@@ -73,7 +73,10 @@ test('mobile navigation opens, routes and closes', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
 
   const menu = page.locator('#mobile-navigation');
-  await page.getByRole('button', { name: 'Abrir menú de navegación' }).click();
+  const toggle = page.getByRole('button', { name: 'Abrir menú de navegación' });
+  // Wait for Angular to finish replaying prerendered events before the first click.
+  await expect(toggle).not.toHaveAttribute('jsaction');
+  await toggle.click();
   await expect(menu).toBeVisible();
   await menu.getByRole('link', { name: 'Contacto' }).click();
 
