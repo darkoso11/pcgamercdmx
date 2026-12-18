@@ -1,3 +1,4 @@
+import { createHomeCms } from './services/home-cms.spec';
 import { ChangeDetectorRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -10,28 +11,28 @@ describe('Event publishing fixes', () => {
   beforeEach(() => localStorage.removeItem('pcgamer.home.content'));
   afterEach(() => localStorage.removeItem('pcgamer.home.content'));
   it('rejects a stale tab save and refreshes its state without reactivating events', async () => {
-    const first = new HomeContentService();
+    const first = new HomeContentService(createHomeCms());
     first.saveSettings({ ...DEFAULT_HOME_CONTENT_SETTINGS, showUpcomingEvents: true, events: [event] });
-    const second = new HomeContentService();
+    const second = new HomeContentService(createHomeCms());
     const stale = await firstValueFrom(second.getSettings());
     first.saveSettings({ ...stale, showUpcomingEvents: false });
     await expectAsync(firstValueFrom(second.saveSettings({ ...stale, banners: [] }))).toBeRejected();
     expect((await firstValueFrom(second.getSettings())).showUpcomingEvents).toBeFalse();
-    expect((await firstValueFrom(new HomeContentService().getSettings())).showUpcomingEvents).toBeFalse();
+    expect((await firstValueFrom(new HomeContentService(createHomeCms()).getSettings())).showUpcomingEvents).toBeFalse();
   });
   it('protects individual deactivation and allows retry after reviewing fresh settings', async () => {
-    const first = new HomeContentService();
+    const first = new HomeContentService(createHomeCms());
     first.saveSettings({ ...DEFAULT_HOME_CONTENT_SETTINGS, showUpcomingEvents: true, events: [event] });
-    const second = new HomeContentService();
+    const second = new HomeContentService(createHomeCms());
     const stale = await firstValueFrom(second.getSettings());
     first.saveSettings({ ...stale, events: [{ ...event, active: false }] });
     await expectAsync(firstValueFrom(second.saveSettings(stale))).toBeRejected();
     const fresh = await firstValueFrom(second.getSettings());
     await firstValueFrom(second.saveSettings({ ...fresh, banners: [] }));
-    expect(await firstValueFrom(new HomeContentService().getActiveEvents())).toEqual([]);
+    expect(await firstValueFrom(new HomeContentService(createHomeCms()).getActiveEvents())).toEqual([]);
   });
   it('creates independent events with equal titles and edits by identity', async () => {
-    const component = new AdminHomeContentComponent(new HomeContentService(), jasmine.createSpyObj<ChangeDetectorRef>('cdr', ['detectChanges']), jasmine.createSpyObj('api', ['uploadFile']));
+    const component = new AdminHomeContentComponent(new HomeContentService(createHomeCms()), jasmine.createSpyObj<ChangeDetectorRef>('cdr', ['detectChanges']), jasmine.createSpyObj('api', ['uploadFile']));
     component.ngOnInit();
     component.eventEditor = { ...event, id: '' };
     await component.saveEvent();
@@ -54,7 +55,7 @@ describe('Event publishing fixes', () => {
     expect(fixture.nativeElement.querySelector('a').getAttribute('href')).toBe('https://example.com/registration');
   });
   it('derives event banners only while both switches are active, without persisting duplicates', async () => {
-    const service = new HomeContentService();
+    const service = new HomeContentService(createHomeCms());
     const settings = { ...DEFAULT_HOME_CONTENT_SETTINGS, showUpcomingEvents: true, events: [event, { ...event, id: 'hidden', active: false }] };
     service.saveSettings(settings);
     const banners = await firstValueFrom(service.getActiveBanners());
