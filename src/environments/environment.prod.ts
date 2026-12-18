@@ -2,7 +2,7 @@ export const environment = {
   production: true,
   siteUrl: 'https://pcgamercdmx.com',
   marketing: {
-    googleAnalyticsId: 'G-1RE1CQG7LC',
+    googleAnalyticsId: 'G-Z7TJJK7LNW',
     googleAdsId: '',
   },
   directus: {
