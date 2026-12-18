@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { revealHomeSections } from './support/home-page';
+import { mockPublishedBanners, revealHomeSections } from './support/home-page';
 
 test('home defers every non-critical image', async ({ page }) => {
   await page.setViewportSize({ width: 412, height: 915 });
@@ -58,6 +58,7 @@ test('home loads the Orbitron display font from a local WOFF2 asset', async ({ p
 });
 
 test('keyboard arrows control only the focused carousel', async ({ page }) => {
+  await mockPublishedBanners(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/', { waitUntil: 'load' });
   await revealHomeSections(page);
