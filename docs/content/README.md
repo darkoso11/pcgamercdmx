@@ -19,6 +19,6 @@ Ejecutar `npm run build`, servir el resultado con `tools/serve-browser-build.mjs
 
 ## Analytics
 
-`environment.prod.ts` configura `G-1RE1CQG7LC`. La etiqueta se incluye en el head prerenderizado y se reutiliza al iniciar Angular. Desarrollo no configura seguimiento.
+`environment.prod.ts` configura `G-Z7TJJK7LNW`. La etiqueta se incluye en el head prerenderizado y se reutiliza al iniciar Angular. Desarrollo no configura seguimiento.
 
 En GA4, habilitar Medición mejorada → Vistas de página → Cambios de página basados en eventos del historial del navegador para las navegaciones internas. Tras desplegar, comprobar una entrada directa y una navegación interna en Tiempo real o DebugView.
