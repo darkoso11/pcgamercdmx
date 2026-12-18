@@ -1,5 +1,6 @@
+import { DirectusApiService } from '../../../core/services/directus-api.service';
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable, map, of, throwError } from 'rxjs';
+import { BehaviorSubject, Observable, catchError, switchMap, tap, map, of, throwError } from 'rxjs';
 
 export interface HomeBanner {
   mediaType?: string;
@@ -47,62 +48,8 @@ const settingsKey = 'pcgamer.home.content';
 
 export const DEFAULT_HOME_CONTENT_SETTINGS: HomeContentSettings = {
   showUpcomingEvents: false,
-  heroBanners: [
-    {
-      id: 'hero-hbjnkhgnm',
-      src: 'assets/img/gabinetes/HBJNKHGNM.png',
-      link: '/ensambles',
-      alt: 'PC gamer con iluminacion RGB',
-      active: true,
-      sortOrder: 2,
-    },
-    {
-      id: 'hero-product-section',
-      src: 'assets/img/gabinetes/product-section-01.png',
-      link: '/ensambles',
-      alt: 'Gabinete gamer en showcase',
-      active: true,
-      sortOrder: 3,
-    },
-  ],
-  banners: [
-    {
-      id: 'ensambles-personalizados',
-      title: 'Ensambles Personalizados',
-      description:
-        'Construimos la PC de tus suenos con los mejores componentes y la maxima calidad.',
-      imageUrl: 'assets/img/gabinetes/HBJNKHGNM.png',
-      link: '/cotiza-tu-pc',
-      ctaText: 'Personaliza tu PC',
-      badgeText: 'POPULAR',
-      active: true,
-      sortOrder: 1,
-    },
-    {
-      id: 'ofertas-especiales',
-      title: 'Ofertas Especiales',
-      description:
-        'Aprovecha promociones exclusivas en productos seleccionados.',
-      imageUrl: 'assets/img/gabinetes/product-section-01.png',
-      link: '/productos',
-      ctaText: 'Ver Ofertas',
-      badgeText: 'OFERTA',
-      active: true,
-      sortOrder: 2,
-    },
-    {
-      id: 'sorteos-mensuales',
-      title: 'Sorteos Mensuales',
-      description:
-        'Participa en sorteos mensuales y gana componentes premium para tu setup.',
-      imageUrl: 'assets/img/gabinetes/rog-hyperion-gr701.png',
-      link: '/sorteos',
-      ctaText: 'Participar Ahora',
-      badgeText: 'SORTEO',
-      active: true,
-      sortOrder: 3,
-    },
-  ],
+  heroBanners: [],
+  banners: [],
   events: [],
 };
 
@@ -132,6 +79,21 @@ export function publicHomeBanners(settings: HomeContentSettings): HomeBanner[] {
   return [...events, ...promotions];
 }
 
+type BannerSettings = Pick<HomeContentSettings, 'heroBanners' | 'banners'>;
+
+function bannerSettings({ heroBanners, banners }: HomeContentSettings): BannerSettings {
+  return { heroBanners, banners };
+}
+
+// JSON columns can return object keys in a different order after a save.
+function bannerSnapshot(value: BannerSettings): string {
+  return JSON.stringify(value, (_, item) =>
+    item && typeof item === 'object' && !Array.isArray(item)
+      ? Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]]))
+      : item
+  );
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -140,8 +102,27 @@ export class HomeContentService {
     this.loadSettings()
   );
 
-  getSettings(): Observable<HomeContentSettings> {
-    return this.settingsSubject.asObservable();
+  constructor(private readonly api: DirectusApiService) {}
+
+  private readBanners(editor: boolean): Observable<BannerSettings> {
+    const fields = editor ? 'editor' : 'published';
+    return this.api.readItem<Record<string, BannerSettings>>(
+      'pc_home_banners', 1, { fields }, { auth: editor }
+    ).pipe(map(({ data }) => {
+      const value = data[fields];
+      if (!Array.isArray(value?.heroBanners) || !Array.isArray(value?.banners)) {
+        throw new Error('Configuración de banners incompleta');
+      }
+      return bannerSettings(this.normalizeSettings({ ...DEFAULT_HOME_CONTENT_SETTINGS, ...value }));
+    }));
+  }
+
+  getSettings(editor = false): Observable<HomeContentSettings> {
+    return this.readBanners(editor).pipe(
+      catchError(error => editor ? throwError(() => error) : of(bannerSettings(DEFAULT_HOME_CONTENT_SETTINGS))),
+      tap(value => this.settingsSubject.next({ ...this.loadSettings(), ...value })),
+      switchMap(() => this.settingsSubject.asObservable())
+    );
   }
 
   getActiveBanners(): Observable<HomeBanner[]> {
@@ -164,7 +145,34 @@ export class HomeContentService {
     const next = this.normalizeSettings(settings);
     try {
       this.assertCurrentSettings();
-      this.writeStorage(next);
+      const current = this.settingsSubject.value;
+      const editor = bannerSettings(next);
+      const previous = bannerSnapshot(bannerSettings(current));
+      if (bannerSnapshot(editor) !== previous) {
+        const published = {
+          heroBanners: editor.heroBanners.filter(b => b.active),
+          banners: editor.banners.filter(b => b.active),
+        };
+        return this.readBanners(true).pipe(
+          switchMap(latest => {
+            if (bannerSnapshot(latest) !== previous) {
+              this.settingsSubject.next({ ...current, ...latest });
+              throw new HomeContentConflictError();
+            }
+            return this.api.updateItem('pc_home_banners', 1, { editor, published }, { auth: true });
+          }),
+          map(() => next),
+          tap(saved => {
+            if (this.eventsChanged(saved)) this.writeStorage(saved);
+            this.settingsSubject.next(saved);
+          }),
+          catchError(error => {
+            this.settingsSubject.next(this.settingsSubject.value);
+            return throwError(() => error);
+          })
+        );
+      }
+      if (this.eventsChanged(next)) this.writeStorage(next);
     } catch (error) {
       // Restore subscribers to the persisted state; a failed save is not an activation.
       this.settingsSubject.next(this.settingsSubject.value);
@@ -174,16 +182,16 @@ export class HomeContentService {
     return of(next);
   }
 
-  reset(): void {
-    this.assertCurrentSettings();
-    this.writeStorage(DEFAULT_HOME_CONTENT_SETTINGS);
-    this.settingsSubject.next(DEFAULT_HOME_CONTENT_SETTINGS);
+  private eventsChanged(settings: HomeContentSettings): boolean {
+    const current = this.settingsSubject.value;
+    return current.showUpcomingEvents !== settings.showUpcomingEvents ||
+      JSON.stringify(current.events) !== JSON.stringify(settings.events);
   }
 
   private assertCurrentSettings(): void {
     const latest = this.loadSettings();
-    if (JSON.stringify(latest) !== JSON.stringify(this.settingsSubject.value)) {
-      this.settingsSubject.next(latest);
+    if (this.eventsChanged(latest)) {
+      this.settingsSubject.next({ ...latest, ...bannerSettings(this.settingsSubject.value) });
       throw new HomeContentConflictError();
     }
   }
@@ -195,15 +203,13 @@ export class HomeContentService {
       showUpcomingEvents: settings.showUpcomingEvents === true,
       heroBanners: this.sortHeroBanners(
         settings.heroBanners ?? DEFAULT_HOME_CONTENT_SETTINGS.heroBanners
-      ).filter(banner => !banner.src.includes('Gabinete-NZXT-H9-Flow-01')).map((banner, index) => ({
+      ).map((banner, index) => ({
         ...banner,
         id: banner.id || this.slugify(banner.alt || `hero-banner-${index + 1}`),
         sortOrder: Number(banner.sortOrder) || index + 1,
       })),
       banners: this.sortBanners(settings.banners ?? DEFAULT_HOME_CONTENT_SETTINGS.banners).map((banner, index) => ({
         ...banner,
-        imageUrl: banner.imageUrl.includes('Gabinete-NZXT-H9-Flow-01')
-          ? 'assets/img/gabinetes/HBJNKHGNM.png' : banner.imageUrl,
         id: banner.id || this.slugify(banner.title || `banner-${index + 1}`),
         sortOrder: Number(banner.sortOrder) || index + 1,
       })),
@@ -224,9 +230,12 @@ export class HomeContentService {
   }
 
   private loadSettings(): HomeContentSettings {
-    return this.normalizeSettings(
-      this.readStorage<HomeContentSettings>() ?? DEFAULT_HOME_CONTENT_SETTINGS
-    );
+    const stored = this.readStorage<HomeContentSettings>();
+    return this.normalizeSettings({
+      ...DEFAULT_HOME_CONTENT_SETTINGS,
+      events: stored?.events ?? [],
+      showUpcomingEvents: stored?.showUpcomingEvents === true,
+    });
   }
 
   private readStorage<T>(): T | null {
@@ -243,7 +252,7 @@ export class HomeContentService {
     if (typeof localStorage === 'undefined') {
       throw new Error('El almacenamiento del navegador no está disponible.');
     }
-    localStorage.setItem(settingsKey, JSON.stringify(value));
+    localStorage.setItem(settingsKey, JSON.stringify({ events: value.events, showUpcomingEvents: value.showUpcomingEvents }));
   }
 
   private slugify(value: string): string {

@@ -122,7 +122,7 @@
     </div>
   </section>
 
-  <section class="py-16 relative bg-[#080a1e]">
+  <section *ngIf="banners.length" class="py-16 relative bg-[#080a1e]">
     <div class="absolute inset-0 overflow-hidden pointer-events-none">
       <div class="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-cyan-500 to-transparent"></div>
       <div class="absolute top-0 left-0 w-px h-full bg-gradient-to-b from-transparent via-purple-500 to-transparent"></div>

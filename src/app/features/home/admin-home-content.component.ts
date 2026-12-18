@@ -49,13 +49,14 @@ const emptyEvent: HomeEvent = {
 
 @Component({
   selector: 'app-admin-home-content',
+  providers: [HomeContentService],
   standalone: true,
   imports: [CommonModule, FormsModule, RouterModule, AdminHeaderComponent],
   template: `
     <app-admin-header></app-admin-header>
 
     <main class="min-h-screen bg-[#071029] px-6 py-8 text-white">
-      <fieldset [disabled]="uploading" class="mx-auto max-w-7xl min-w-0">
+      <fieldset [disabled]="uploading || loading || saving" class="mx-auto max-w-7xl min-w-0">
         <p *ngIf="uploading" role="status" class="mb-4 text-cyan-200">Subiendo archivo…</p>
         <p *ngIf="saveError" role="alert" class="mb-4 text-red-300">{{ saveError }}</p>
         <p *ngIf="mediaError" role="alert" class="mb-4 text-red-300">{{ mediaError }}</p>
@@ -130,7 +131,6 @@ const emptyEvent: HomeEvent = {
           <section class="rounded-xl border border-white/10 bg-[#0b1220] p-5">
             <div class="mb-5 flex items-center justify-between">
               <h2 class="text-xl font-black">Banners superiores registrados</h2>
-              <button type="button" (click)="reset()" class="text-sm font-bold text-slate-400 hover:text-white">Restaurar base</button>
             </div>
 
             <div class="grid gap-4">
@@ -148,6 +148,9 @@ const emptyEvent: HomeEvent = {
                     </span>
                   </div>
                   <div class="mt-3 flex gap-3 text-sm">
+                    <button type="button" (click)="toggleBanner('heroBanners', banner.id)" class="font-bold text-cyan-300 hover:text-white">
+                      {{ banner.active ? 'Desactivar' : 'Activar' }}
+                    </button>
                     <button type="button" (click)="editHeroBanner(banner)" class="font-bold text-sky-300 hover:text-white">Editar</button>
                     <button type="button" (click)="deleteHeroBanner(banner.id)" class="font-bold text-red-300 hover:text-white">Borrar</button>
                   </div>
@@ -221,7 +224,6 @@ const emptyEvent: HomeEvent = {
           <section class="rounded-xl border border-white/10 bg-[#0b1220] p-5">
             <div class="mb-5 flex items-center justify-between">
               <h2 class="text-xl font-black">Banners registrados</h2>
-              <button type="button" (click)="reset()" class="text-sm font-bold text-slate-400 hover:text-white">Restaurar base</button>
             </div>
 
             <div class="grid gap-4">
@@ -240,6 +242,9 @@ const emptyEvent: HomeEvent = {
                   </div>
                   <p class="mt-2 line-clamp-2 text-sm text-slate-300">{{ banner.description }}</p>
                   <div class="mt-3 flex gap-3 text-sm">
+                    <button type="button" (click)="toggleBanner('banners', banner.id)" class="font-bold text-cyan-300 hover:text-white">
+                      {{ banner.active ? 'Desactivar' : 'Activar' }}
+                    </button>
                     <button type="button" (click)="editBanner(banner)" class="font-bold text-cyan-300 hover:text-white">Editar</button>
                     <button type="button" (click)="deleteBanner(banner.id)" class="font-bold text-red-300 hover:text-white">Borrar</button>
                   </div>
@@ -360,6 +365,8 @@ export class AdminHomeContentComponent implements OnInit, OnDestroy {
   private destroyed = false;
   uploading = false;
   mediaError = '';
+  loading = true;
+  saving = false;
   saveError = '';
 
   settings: HomeContentSettings = { ...DEFAULT_HOME_CONTENT_SETTINGS };
@@ -378,18 +385,29 @@ export class AdminHomeContentComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    this.settingsSubscription = this.homeContent.getSettings().subscribe((settings) => {
-      this.settings = {
-        ...settings,
-        heroBanners: [...settings.heroBanners],
-        banners: [...settings.banners],
-        events: [...settings.events],
-      };
-      this.cdr.detectChanges();
-    });
     this.newHeroBanner();
     this.newBanner();
     this.newEvent();
+    this.settingsSubscription = this.homeContent.getSettings(true).subscribe({
+      next: (settings) => {
+        if (this.loading) {
+          this.heroBannerEditor.sortOrder = settings.heroBanners.length + 1;
+          this.bannerEditor.sortOrder = settings.banners.length + 1;
+        }
+        this.loading = false;
+        this.settings = {
+          ...settings,
+          heroBanners: [...settings.heroBanners],
+          banners: [...settings.banners],
+          events: [...settings.events],
+        };
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.saveError = 'No se pudieron cargar los banners. Recarga la página para reintentar.';
+        this.cdr.detectChanges();
+      },
+    });
   }
 
   selectMedia(event: Event, target: 'hero' | 'banners' | 'events'): void {
@@ -478,7 +496,7 @@ export class AdminHomeContentComponent implements OnInit, OnDestroy {
 
     const normalized = {
       ...this.heroBannerEditor,
-      id: this.heroBannerEditor.id || this.slugify(this.heroBannerEditor.alt || this.heroBannerEditor.src),
+      id: this.heroBannerEditor.id || crypto.randomUUID(),
       sortOrder: Number(this.heroBannerEditor.sortOrder) || this.settings.heroBanners.length + 1,
     };
     const exists = this.settings.heroBanners.some((banner) => banner.id === normalized.id);
@@ -523,7 +541,7 @@ export class AdminHomeContentComponent implements OnInit, OnDestroy {
 
     const normalized = {
       ...this.bannerEditor,
-      id: this.bannerEditor.id || this.slugify(this.bannerEditor.title),
+      id: this.bannerEditor.id || crypto.randomUUID(),
       sortOrder: Number(this.bannerEditor.sortOrder) || this.settings.banners.length + 1,
     };
     const exists = this.settings.banners.some((banner) => banner.id === normalized.id);
@@ -593,45 +611,37 @@ export class AdminHomeContentComponent implements OnInit, OnDestroy {
     this.saveSettings();
   }
 
+  toggleBanner(group: 'heroBanners' | 'banners', id: string): void {
+    const target = this.settings[group].find(b => b.id === id);
+    if (!target || this.saving) return;
+    const active = !target.active;
+    if (group === 'heroBanners') {
+      this.settings.heroBanners = this.settings.heroBanners.map(b => b.id === id ? { ...b, active } : b);
+    } else {
+      this.settings.banners = this.settings.banners.map(b => b.id === id ? { ...b, active } : b);
+    }
+    this.saveSettings(() => {
+      if (group === 'heroBanners' && this.editingHeroBannerId === id) this.heroBannerEditor.active = active;
+      if (group === 'banners' && this.editingBannerId === id) this.bannerEditor.active = active;
+    });
+  }
+
   saveSettings(onSaved?: () => void): void {
     this.saveError = '';
+    this.saving = true;
     this.homeContent.saveSettings(this.settings).subscribe({
-      next: (settings) => {
-        this.settings = { ...settings };
+      next: () => {
+        this.saving = false;
         onSaved?.();
         this.cdr.detectChanges();
       },
       error: (error: unknown) => {
+        this.saving = false;
         this.saveError = error instanceof HomeContentConflictError
           ? error.message
-          : 'No se pudieron guardar los cambios en este navegador. Revisa el almacenamiento e inténtalo de nuevo.';
+          : 'No se pudieron guardar los cambios. Inténtalo de nuevo.';
         this.cdr.detectChanges();
       },
     });
-  }
-
-  reset(): void {
-    if (!confirm('Restaurar banners y eventos base?')) {
-      return;
-    }
-    this.saveError = '';
-    try {
-      this.homeContent.reset();
-    } catch (error) {
-      this.saveError = error instanceof HomeContentConflictError ? error.message : 'No se pudo restaurar la configuración. Revisa el almacenamiento del navegador.';
-      return;
-    }
-    this.newHeroBanner();
-    this.newBanner();
-    this.newEvent();
-  }
-
-  private slugify(value: string): string {
-    return value
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-zA-Z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .toLowerCase();
   }
 }

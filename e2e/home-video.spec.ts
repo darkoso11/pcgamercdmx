@@ -1,3 +1,4 @@
+import { mockPublishedBanners } from './support/home-page';
 import { expect, test } from '@playwright/test';
 
 test('home keeps the video centered and the welcome in the desktop social bar', async ({ page }) => {
@@ -24,6 +25,7 @@ test('home keeps the video centered and the welcome in the desktop social bar', 
 });
 
 test('home rotates the logo banner automatically without arrow buttons', async ({ page }) => {
+  await mockPublishedBanners(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   const image = page.locator('.hero-top-banner img');
