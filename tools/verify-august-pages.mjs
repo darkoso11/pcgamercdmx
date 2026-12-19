@@ -18,12 +18,12 @@ try {
       const html = await response.text();
       const head = html.split('</head>')[0];
       assert.match(head, /google-tag-loader/);
-      assert.match(head, /gtag\('config', 'G-1RE1CQG7LC'\)/);
+      assert.match(head, /gtag\('config', 'G-Z7TJJK7LNW'\)/);
       assert.ok(html.includes(path === 'pc-gamer-gama-alta' ? 'CollectionPage' : 'FAQPage'), 'prerendered structured data');
       await expect(page.locator('h1')).toHaveCount(1);
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://pcgamercdmx.com/${path}`);
       await expect(page.locator('head script[src*="googletagmanager.com/gtag/js"]')).toHaveCount(1);
-      const configs = await page.evaluate(() => window.dataLayer.filter(entry => entry[0] === 'config' && entry[1] === 'G-1RE1CQG7LC').length);
+      const configs = await page.evaluate(() => window.dataLayer.filter(entry => entry[0] === 'config' && entry[1] === 'G-Z7TJJK7LNW').length);
       assert.equal(configs, 1, 'one initialization after hydration');
       if (path !== 'pc-gamer-gama-alta') {
         await expect(page.locator('[data-product-card]')).toHaveCount(6);

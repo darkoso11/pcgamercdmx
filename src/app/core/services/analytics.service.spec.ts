@@ -6,14 +6,16 @@ describe('Analytics head tag', () => {
   afterEach(() => { environment.marketing.googleAnalyticsId = originalId; });
 
   it('includes the tag during prerender and does not duplicate it on hydration', () => {
-    environment.marketing.googleAnalyticsId = 'G-1RE1CQG7LC';
+    environment.marketing.googleAnalyticsId = 'G-Z7TJJK7LNW';
     const doc = document.implementation.createHTMLDocument('Landing');
     new AnalyticsService(doc).init();
     expect(doc.head.querySelectorAll('script[src*="googletagmanager.com/gtag/js"]').length).toBe(1);
     new AnalyticsService(doc).init();
     expect(doc.head.querySelectorAll('script[src*="googletagmanager.com/gtag/js"]').length).toBe(1);
     expect(doc.head.querySelectorAll('script:not([src])').length).toBe(1);
-    expect(doc.head.textContent).toContain("gtag('config', 'G-1RE1CQG7LC')");
+    expect(doc.querySelector<HTMLScriptElement>('#google-tag-loader')?.src)
+      .toBe('https://www.googletagmanager.com/gtag/js?id=G-Z7TJJK7LNW');
+    expect(doc.head.textContent).toContain("gtag('config', 'G-Z7TJJK7LNW')");
   });
 
   it('keeps local development untracked when no ID is configured', () => {

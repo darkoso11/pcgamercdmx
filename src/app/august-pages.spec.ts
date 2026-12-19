@@ -29,6 +29,6 @@ describe('August landing URLs', () => {
     expect(HIGH_END_PC_SEO.canonicalUrl).toBe('https://pcgamercdmx.com/pc-gamer-gama-alta');
   });
   it('enables the supplied GA4 property in production', () => {
-    expect(production.marketing.googleAnalyticsId).toBe('G-1RE1CQG7LC');
+    expect(production.marketing.googleAnalyticsId).toBe('G-Z7TJJK7LNW');
   });
 });
